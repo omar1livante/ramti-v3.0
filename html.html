@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Iramti Pro">
+<title>Iramti Pro 🦋 V8</title>
+
+<!--
+  ╔══════════════════════════════════════════════════════════╗
+  ║   IRAMTI PRO — V8  ║  SLOW-WIFI FIX EDITION             ║
+  ║   FIX: 40 retries × 600ms = 24s (was 15 × 500ms = 7.5s)║
+  ║   FIX: First attempt delayed 800ms (CDN breathing room) ║
+  ║   FIX: ♻️ Retry button — no page reload needed           ║
+  ║   FIX: Dynamic CDN re-inject on retry                   ║
+  ╚══════════════════════════════════════════════════════════╝
+-->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+
+<style>
+/* ══════════════════════════════════════════════════════════
+   §1  DESIGN TOKENS
+══════════════════════════════════════════════════════════ */
+:root {
+  --bg:        #f2f2f7;
+  --surf:      rgba(255,255,255,0.88);
+  --surf2:     rgba(242,242,247,0.94);
+  --border:    rgba(60,60,67,0.13);
+  --sep:       rgba(60,60,67,0.17);
+  --txt:       #1c1c1e;
+  --txt2:      rgba(60,60,67,0.76);
+  --txt3:      rgba(60,60,67,0.50);
+  --txt4:      rgba(60,60,67,0.30);
+  --accent:    #007aff;
+  --accent-sh: rgba(0,122,255,0.24);
+  --green:     #34c759;
+  --red:       #ff3b30;
+  --purple:    #af52de;
+  --pink:      #ff2d55;
+  --orange:    #ff9500;
+  --bub-me:    #007aff;
+  --bub-me-t:  #ffffff;
+  --bub-th:    rgba(0,0,0,0.065);
+  --bub-th-t:  #1c1c1e;
+  --key:       #ffffff;
+  --key-act:   #adb5c0;
+  --kbg:       #d1d5db;
+  --key-sh:    0 1px 0 rgba(0,0,0,.26),0 1px 5px rgba(0,0,0,.06);
+  --blur:      blur(24px) saturate(180%);
+  --sh:        0 8px 32px rgba(0,0,0,.10);
+  --sh2:       0 2px 12px rgba(0,0,0,.07);
+  --r:         22px;
+  --rsm:       14px;
+  --orb1: #007aff; --orb2: #ff2d55; --orb3: #af52de; --orb4: #34c759;
+}
+/* ── DARK MODE ── */
+[data-dark] {
+  --bg:        #000000;
+  --surf:      rgba(28,28,30,0.92);
+  --surf2:     rgba(44,44,46,0.90);
+  --border:    rgba(255,255,255,0.12);
+  --sep:       rgba(235,235,245,0.17);
+  --txt:       #ffffff;
+  --txt2:      rgba(235,235,245,0.76);
+  --txt3:      rgba(235,235,245,0.50);
+  --txt4:      rgba(235,235,245,0.28);
+  --accent:    #0a84ff;
+  --accent-sh: rgba(10,132,255,0.28);
+  --green:     #30d158;
+  --red:       #ff453a;
+  --purple:    #bf5af2;
+  --pink:      #ff375f;
+  --bub-me:    #0a84ff;
+  --bub-th:    rgba(255,255,255,0.10);
+  --bub-th-t:  #ffffff;
+  --key:       #3a3a3c;
+  --key-act:   #1c1c1e;
+  --kbg:       #111113;
+  --key-sh:    0 1px 0 rgba(0,0,0,.50),0 1px 5px rgba(0,0,0,.25);
+  --sh:        0 8px 32px rgba(0,0,0,.52);
+}
+/* ── LOVE MODE ── */
+body.love-mode {
+  --accent:    #ff2d55;
+  --accent-sh: rgba(255,45,85,0.28);
+  --bub-me:    #ff2d55;
+  --orb1: #ff2d55; --orb2: #af52de; --orb3: #ff6b9d; --orb4: #ffb3c6;
+}
+body.love-mode .orb  { opacity:.32 !important; }
+body.love-mode .o1   { background:radial-gradient(circle,#ff2d55,transparent) !important; }
+body.love-mode .o2   { background:radial-gradient(circle,#af52de,transparent) !important; }
+body.love-mode .o3   { background:radial-gradient(circle,#ff6b9d,transparent) !important; }
+body.love-mode .o4   { background:radial-gradient(circle,#ffb3c6,transparent) !important; }
+body.love-mode .bubble-me   { background:linear-gradient(135deg,#ff2d55,#ff6b9d) !important; }
+body.love-mode .bubble-them { background:rgba(255,45,85,0.08) !important; border-color:rgba(255,45,85,0.20) !important; }
+body.love-mode .send-btn,
+body.love-mode .note-send   { background:linear-gradient(135deg,#ff2d55,#af52de) !important; box-shadow:0 3px 14px rgba(255,45,85,.42) !important; }
+body.love-mode #love-btn    { background:linear-gradient(135deg,#ff2d55,#ff6b9d) !important; border-color:transparent !important; box-shadow:0 4px 18px rgba(255,45,85,.45) !important; }
+/* ── LOVE MODE nav padding — makes room for the big love text header ── */
+body.love-mode .nav {
+  padding-top: max(env(safe-area-inset-top,0px), 90px);
+}
+body.love-mode textarea:focus,
+body.love-mode input:focus  { border-color:#ff2d55 !important; box-shadow:0 0 0 3px rgba(255,45,85,.15) !important; }
+
+/* ══════════════════════════════════════════════════════════
+   §2  BASE RESET
+══════════════════════════════════════════════════════════ */
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html,body {
+  width:100%; height:100%; overflow:hidden;
+  background:var(--bg); color:var(--txt);
+  font-family:-apple-system,'SF Pro Display','Helvetica Neue',Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  transition:background .35s,color .35s;
+}
+input,textarea,button,select { font-family:inherit; }
+input[type=file] { display:none; }
+
+/* ══════════════════════════════════════════════════════════
+   §3  BACKGROUND ORBS
+══════════════════════════════════════════════════════════ */
+#bg { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
+.orb {
+  position:absolute; border-radius:50%; filter:blur(80px); opacity:.13;
+  animation:orbDrift linear infinite alternate;
+  transition:background .7s, opacity .6s;
+}
+[data-dark] .orb { opacity:.26; }
+.o1{width:420px;height:420px;background:radial-gradient(circle,var(--orb1),transparent);top:-110px;left:-90px;animation-duration:18s;}
+.o2{width:320px;height:320px;background:radial-gradient(circle,var(--orb2),transparent);bottom:-90px;right:-70px;animation-duration:22s;animation-direction:alternate-reverse;}
+.o3{width:260px;height:260px;background:radial-gradient(circle,var(--orb3),transparent);top:36%;left:44%;animation-duration:26s;}
+.o4{width:200px;height:200px;background:radial-gradient(circle,var(--orb4),transparent);top:10%;right:4%;animation-duration:20s;animation-direction:alternate-reverse;}
+@keyframes orbDrift{from{transform:translate(0,0)scale(1)}to{transform:translate(26px,32px)scale(1.09)}}
+
+/* ══════════════════════════════════════════════════════════
+   §4  GLASS SURFACE
+══════════════════════════════════════════════════════════ */
+.glass {
+  background:var(--surf);
+  backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border:1px solid var(--border); border-radius:var(--r);
+  box-shadow:var(--sh), inset 0 1px 0 rgba(255,255,255,.5);
+  transition:background .3s, border-color .3s, box-shadow .3s;
+}
+[data-dark] .glass { box-shadow:var(--sh), inset 0 1px 0 rgba(255,255,255,.06); }
+
+/* ══════════════════════════════════════════════════════════
+   §5  SCREEN SYSTEM
+══════════════════════════════════════════════════════════ */
+.screen {
+  position:fixed; inset:0; z-index:10;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center;
+  padding:max(env(safe-area-inset-top,0px),16px) 0 max(env(safe-area-inset-bottom,0px),0px);
+  transition:opacity .32s cubic-bezier(.4,0,.2,1), transform .32s cubic-bezier(.4,0,.2,1);
+}
+.screen.hide { opacity:0; transform:scale(.97) translateY(14px); pointer-events:none; }
+#s-login { z-index:100; }
+
+/* ══════════════════════════════════════════════════════════
+   §6  BOOT / LOADING SCREEN
+══════════════════════════════════════════════════════════ */
+#boot-screen {
+  position:fixed; inset:0; z-index:2000;
+  display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:24px;
+  background:var(--bg);
+  transition:opacity .4s;
+}
+#boot-screen.fade-out { opacity:0; pointer-events:none; }
+.boot-spinner {
+  width:52px; height:52px;
+  border:3px solid var(--border); border-top-color:var(--accent);
+  border-radius:50%; animation:spin .9s linear infinite;
+}
+@keyframes spin { to { transform:rotate(360deg); } }
+.boot-label {
+  font-size:16px; font-weight:600; color:var(--txt3);
+  text-align:center; line-height:1.5;
+}
+.boot-error { color:var(--red); font-size:14px; text-align:center; max-width:280px; line-height:1.55; }
+
+/* ══════════════════════════════════════════════════════════
+   §7  FLOATING CONTROLS
+══════════════════════════════════════════════════════════ */
+.float-btn {
+  position:fixed; top:max(env(safe-area-inset-top,0px),14px); z-index:400;
+  width:40px; height:40px;
+  background:var(--surf); backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border:1px solid var(--border); border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:18px; cursor:pointer;
+  box-shadow:var(--sh2);
+  transition:transform .18s, background .3s, box-shadow .3s, border-color .3s;
+}
+.float-btn:active { transform:scale(.80); }
+#theme-btn { left:16px; }
+#love-btn  { left:64px; font-size:20px; }
+
+/* ══════════════════════════════════════════════════════════
+   §8  TOP LOVE TEXT HEADER
+   EXTRA LARGE (2.5rem), BOLD, elegant Arabic font
+   Fixed at very top — header area
+══════════════════════════════════════════════════════════ */
+#top-love-text {
+  position:fixed;
+  top:0; left:0; right:0;
+  z-index:10000;
+  display:flex; align-items:center; justify-content:center;
+  padding:max(env(safe-area-inset-top,0px),44px) 20px 0;
+  pointer-events:none;
+  min-height:80px;
+  opacity:0;
+  transition:opacity .45s;
+}
+#top-love-text.visible { opacity:1; }
+#tlv-text {
+  font-size:clamp(2rem,6.5vw,2.5rem);
+  font-weight:900;
+  letter-spacing:.3px;
+  text-align:center;
+  direction:rtl;
+  font-family:'Amiri','Scheherazade New','Traditional Arabic',-apple-system,sans-serif;
+  background:linear-gradient(135deg,#ff2d55 0%,#af52de 50%,#ff6b9d 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  background-clip:text;
+  line-height:1.2;
+  text-shadow:none;
+  filter:drop-shadow(0 2px 12px rgba(255,45,85,.35));
+}
+#tlv-cursor {
+  display:inline-block; width:3px; height:1.1em;
+  background:linear-gradient(180deg,#ff2d55,#af52de);
+  margin-right:3px; border-radius:2px;
+  vertical-align:middle; flex-shrink:0;
+  animation:cursorBlink .72s step-end infinite;
+  -webkit-text-fill-color:initial;
+}
+@keyframes cursorBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+/* ══════════════════════════════════════════════════════════
+   §9  TOAST
+══════════════════════════════════════════════════════════ */
+#toast {
+  position:fixed;
+  bottom:max(env(safe-area-inset-bottom,0px),22px);
+  left:50%; transform:translateX(-50%) translateY(90px);
+  background:rgba(0,0,0,.86); color:#fff;
+  padding:10px 26px; border-radius:26px;
+  font-size:14px; font-weight:500;
+  z-index:700; opacity:0; pointer-events:none;
+  backdrop-filter:blur(14px); white-space:nowrap; max-width:92vw;
+  transition:transform .32s cubic-bezier(.34,1.56,.64,1), opacity .32s;
+}
+#toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+
+/* ══════════════════════════════════════════════════════════
+   §10  CONTEXT MENU
+══════════════════════════════════════════════════════════ */
+#ctx-menu {
+  position:fixed; z-index:900; min-width:185px; display:none;
+  background:var(--surf); backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border:1px solid var(--border); border-radius:18px;
+  box-shadow:var(--sh); overflow:hidden;
+}
+#ctx-menu.open { display:block; animation:ctxIn .18s cubic-bezier(.34,1.56,.64,1); }
+@keyframes ctxIn { from{opacity:0;transform:scale(.88)} to{opacity:1;transform:none} }
+.ctx-item {
+  padding:13px 18px; font-size:15px; font-weight:500; cursor:pointer;
+  display:flex; align-items:center; gap:10px;
+  color:var(--txt); border-bottom:1px solid var(--border);
+  transition:background .14s;
+}
+.ctx-item:last-child { border-bottom:none; }
+.ctx-item:active { background:var(--surf2); }
+.ctx-item.danger { color:var(--red); }
+
+/* ══════════════════════════════════════════════════════════
+   §11  IMAGE LIGHTBOX
+══════════════════════════════════════════════════════════ */
+#lightbox {
+  position:fixed; inset:0; z-index:1100;
+  background:rgba(0,0,0,.94);
+  display:none; align-items:center; justify-content:center;
+  cursor:zoom-out;
+}
+#lightbox.open { display:flex; animation:lbIn .25s ease; }
+@keyframes lbIn { from{opacity:0} to{opacity:1} }
+#lb-img {
+  max-width:94vw; max-height:88vh;
+  border-radius:14px; object-fit:contain;
+  box-shadow:0 24px 80px rgba(0,0,0,.7);
+}
+
+/* ══════════════════════════════════════════════════════════
+   §12  PARTICLE FX
+══════════════════════════════════════════════════════════ */
+.fx-particle {
+  position:fixed; pointer-events:none; z-index:9999;
+  animation:fxFly 1.4s ease-out forwards;
+  font-size:var(--sz,16px);
+  left:var(--x,50%); top:var(--y,50%);
+}
+@keyframes fxFly {
+  0%   { opacity:1; transform:translate(0,0) scale(1) rotate(var(--r0,0deg)); }
+  38%  { opacity:1; transform:translate(var(--dx,0),calc(var(--dy,0)*.44)) scale(1.2) rotate(var(--r1,10deg)); }
+  100% { opacity:0; transform:translate(calc(var(--dx,0)*1.5),var(--dy,-80px)) scale(.55) rotate(var(--r2,25deg)); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   §13  BUTTERFLY — 3-second self-cleaning (performance fix)
+══════════════════════════════════════════════════════════ */
+.butterfly-el {
+  position:fixed; pointer-events:none; z-index:9998;
+  font-size:var(--bsz,90px);
+  left:var(--bx,50vw); top:var(--by,50vh);
+  transform:translate(-50%,-50%);
+  filter:drop-shadow(0 0 20px rgba(175,82,222,.65))
+         drop-shadow(0 0 50px rgba(255,45,85,.35));
+  animation:bfFloat var(--bdur,2.8s) ease-in-out forwards;
+  will-change:transform,opacity;
+}
+@keyframes bfFloat {
+  0%   { opacity:0; transform:translate(-50%,-50%) scale(.1) rotate(var(--br0,-15deg)); }
+  12%  { opacity:1; transform:translate(-50%,-50%) scale(1.1)  rotate(var(--br1,6deg)); }
+  45%  { opacity:1; transform:translate(calc(-50% + var(--bmx,20px)),-70%)  scale(1) rotate(var(--br2,-4deg)); }
+  80%  { opacity:.75; transform:translate(calc(-50% + var(--bmx2,40px)),-150%) scale(.9); }
+  100% { opacity:0;  transform:translate(calc(-50% + var(--bmx3,60px)),-240%) scale(.5); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   §14  HEART RAIN — self-cleaning
+══════════════════════════════════════════════════════════ */
+.love-heart {
+  position:fixed; pointer-events:none; z-index:9100;
+  font-size:var(--hs,20px); opacity:0; top:-40px;
+  animation:heartFall var(--hd,5s) linear forwards;
+}
+@keyframes heartFall {
+  0%   { opacity:.9; transform:translateY(0)     rotate(var(--hr,0deg)); }
+  85%  { opacity:.45; }
+  100% { opacity:0;  transform:translateY(112vh) rotate(calc(var(--hr,0deg) + 30deg)); }
+}
+
+/* ══════════════════════════════════════════════════════════
+   §15  FORM ELEMENTS (≥16px — no iOS zoom)
+══════════════════════════════════════════════════════════ */
+.inp {
+  width:100%;
+  background:var(--surf2); backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border:1.5px solid var(--border); border-radius:var(--rsm);
+  padding:14px 16px; font-size:16px; color:var(--txt);
+  outline:none; direction:ltr; text-align:center;
+  transition:border-color .2s, box-shadow .2s, background .3s;
+}
+.inp::placeholder { color:var(--txt4); }
+.inp:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-sh); }
+.inp.rtl   { direction:rtl; text-align:right; }
+
+.btn {
+  width:100%; padding:14px 20px;
+  border:none; border-radius:var(--rsm);
+  font-size:16px; font-weight:700; cursor:pointer;
+  transition:opacity .18s, transform .18s, box-shadow .18s;
+}
+.btn:active { opacity:.85; transform:scale(.97); }
+.btn-pink   { background:linear-gradient(135deg,#ff2d55,#af52de); color:#fff; box-shadow:0 4px 18px rgba(255,45,85,.38); }
+.btn-blue   { background:linear-gradient(135deg,#007aff,#30aaff); color:#fff; box-shadow:0 4px 18px rgba(0,122,255,.32); }
+
+.err { font-size:13px; color:var(--red); min-height:18px; text-align:center; }
+
+/* ══════════════════════════════════════════════════════════
+   §16  LOGIN CARD
+══════════════════════════════════════════════════════════ */
+.login-card {
+  width:min(340px,90vw); padding:36px 28px; display:flex; flex-direction:column; gap:16px;
+}
+.login-emblem { font-size:54px; text-align:center; animation:loveFloat 3s ease-in-out infinite; }
+@keyframes loveFloat { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.login-title  { font-size:26px; font-weight:900; text-align:center; }
+.login-sub    { font-size:13px; color:var(--txt3); text-align:center; line-height:1.5; }
+
+/* ══════════════════════════════════════════════════════════
+   §17  USER SELECT CARD
+══════════════════════════════════════════════════════════ */
+.user-card { width:min(320px,90vw); padding:30px 22px; display:flex; flex-direction:column; gap:14px; }
+.user-btn  {
+  display:flex; align-items:center; gap:14px; padding:16px 18px;
+  border:1.5px solid var(--border); border-radius:18px;
+  background:var(--surf2); cursor:pointer;
+  transition:all .18s; text-align:right;
+}
+.user-btn:active { transform:scale(.97); }
+.user-btn.u1 { border-color:rgba(255,45,85,.35); }
+.user-btn.u2 { border-color:rgba(0,122,255,.35); }
+.u-av   { font-size:34px; flex-shrink:0; }
+.u-name { font-size:17px; font-weight:700; }
+.u-sub  { font-size:12px; color:var(--txt3); margin-top:2px; }
+
+/* ══════════════════════════════════════════════════════════
+   §18  HOME — tiles
+══════════════════════════════════════════════════════════ */
+.home-title { font-size:30px; font-weight:900; text-align:center; }
+.home-sub   { font-size:14px; color:var(--txt3); text-align:center; margin-top:4px; }
+.tile-grid  { width:min(380px,92vw); display:flex; flex-direction:column; gap:12px; margin-top:10px; }
+.tile       {
+  display:flex; align-items:center; gap:16px; padding:18px 20px;
+  cursor:pointer; transition:transform .18s, box-shadow .18s;
+}
+.tile:active { transform:scale(.97); }
+.tile-icon  { font-size:34px; position:relative; flex-shrink:0; }
+.tile-label { font-size:16px; font-weight:700; }
+.tile-desc  { font-size:12px; color:var(--txt3); margin-top:2px; }
+.tile-chev  { margin-right:auto; font-size:24px; color:var(--txt4); }
+.tile-badge {
+  display:none; position:absolute; top:-4px; right:-4px;
+  min-width:18px; height:18px; padding:0 5px;
+  background:var(--red); color:#fff; font-size:11px; font-weight:700;
+  border-radius:9px; align-items:center; justify-content:center;
+}
+.tile-badge.show { display:flex; }
+.ti-chat   { color:#007aff; }
+.ti-notes  { color:#ff2d55; }
+.ti-trans  { color:#af52de; }
+@keyframes slideUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:none} }
+.tile { animation:slideUp .38s cubic-bezier(.34,1.56,.64,1) both; }
+.tile:nth-child(1){animation-delay:.05s}
+.tile:nth-child(2){animation-delay:.12s}
+.tile:nth-child(3){animation-delay:.19s}
+
+/* ══════════════════════════════════════════════════════════
+   §19  NAV BAR
+══════════════════════════════════════════════════════════ */
+.nav {
+  width:100%; flex-shrink:0; display:flex; align-items:center;
+  padding:max(env(safe-area-inset-top,0px),52px) 14px 10px;
+  background:var(--surf); backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border-bottom:1px solid var(--sep); gap:10px;
+  transition:background .3s, border-color .3s;
+}
+.back {
+  font-size:17px; color:var(--accent); font-weight:600; cursor:pointer;
+  flex-shrink:0; padding:4px 0;
+}
+.back:active { opacity:.7; }
+.nav-mid { flex:1; text-align:center; min-width:0; }
+.nav-t  { font-size:16px; font-weight:700; }
+.nav-s  { font-size:12px; color:var(--txt3); margin-top:2px; }
+.nav-r  { flex-shrink:0; width:54px; display:flex; justify-content:flex-end; }
+.status-dot { width:10px; height:10px; border-radius:50%; background:var(--green); box-shadow:0 0 0 2.5px rgba(52,199,89,.28); }
+.status-dot.off { background:var(--txt4); box-shadow:none; }
+
+/* ══════════════════════════════════════════════════════════
+   §20  CHAT SCREEN
+══════════════════════════════════════════════════════════ */
+#s-chat { padding:0; justify-content:flex-start; }
+#chat-wrap { flex:1; width:100%; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+#chat-list {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  padding:8px 14px 4px; display:flex; flex-direction:column;
+  -webkit-overflow-scrolling:touch;
+}
+#chat-list::-webkit-scrollbar { display:none; }
+.empty-state {
+  flex:1; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:8px;
+  color:var(--txt4);
+}
+.empty-icon  { font-size:52px; }
+.empty-title { font-size:17px; font-weight:600; }
+.empty-desc  { font-size:13px; }
+
+/* Date separator */
+.date-sep {
+  display:flex; align-items:center; gap:8px;
+  margin:12px 0; font-size:12px; color:var(--txt4); font-weight:600;
+}
+.dsep-line { flex:1; height:1px; background:var(--sep); }
+
+/* Chat row */
+.chat-row {
+  display:flex; align-items:flex-end; gap:8px; margin-bottom:4px;
+  animation:slideUp .25s cubic-bezier(.34,1.56,.64,1) both;
+}
+.chat-row.me { flex-direction:row-reverse; }
+.chat-av {
+  width:32px; height:32px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; flex-shrink:0; background:rgba(0,122,255,.12);
+}
+.chat-av.me { background:rgba(255,45,85,.12); }
+
+/* iOS-style blurred bubble */
+.chat-bubble {
+  max-width:72%; padding:10px 14px; border-radius:20px;
+  position:relative; word-break:break-word;
+  backdrop-filter:blur(20px) saturate(180%); -webkit-backdrop-filter:blur(20px) saturate(180%);
+}
+.bubble-me {
+  background:var(--bub-me); color:var(--bub-me-t);
+  border-radius:20px 20px 6px 20px;
+  box-shadow:0 2px 12px rgba(0,122,255,.22);
+}
+.bubble-them {
+  background:var(--bub-th); color:var(--bub-th-t);
+  border-radius:20px 20px 20px 6px;
+  border:1px solid var(--border);
+}
+.bubble-sender { font-size:11px; font-weight:700; color:var(--pink); margin-bottom:4px; }
+.bubble-time   { font-size:11px; opacity:.7; display:block; margin-top:4px; text-align:end; }
+.bubble-status { font-size:12px; display:block; text-align:end; margin-top:2px; }
+.chat-img {
+  max-width:100%; max-height:220px; border-radius:12px;
+  display:block; cursor:zoom-in; object-fit:cover;
+}
+.chat-video { width:100%; max-height:220px; border-radius:12px; display:block; }
+
+/* Voice note widget */
+.voice-note  { display:flex; align-items:center; gap:8px; min-width:170px; cursor:pointer; }
+.vn-play     { font-size:22px; flex-shrink:0; }
+.vn-wave     { position:relative; flex:1; height:36px; }
+.vn-bar      { position:absolute; bottom:0; width:3px; background:currentColor; border-radius:2px; opacity:.55; transition:opacity .2s; }
+.vn-dur      { font-size:12px; opacity:.75; flex-shrink:0; }
+
+/* Upload progress bubble */
+.upload-prog {
+  display:flex; align-items:center; gap:10px;
+  padding:12px 16px; background:var(--surf2);
+  border-radius:18px; border:1px solid var(--border);
+  font-size:14px; color:var(--txt2);
+}
+.up-spinner {
+  width:20px; height:20px; border:2px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin .8s linear infinite; flex-shrink:0;
+}
+
+/* Chat input bar */
+#chat-bar {
+  width:100%; flex-shrink:0;
+  padding:8px 14px max(env(safe-area-inset-bottom,0px),8px);
+  display:flex; flex-direction:column; gap:8px;
+  background:var(--surf); backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border-top:1px solid var(--sep);
+}
+.media-row { display:flex; gap:8px; }
+.media-btn {
+  flex:1; padding:8px 4px; border:1.5px solid var(--border); border-radius:12px;
+  background:var(--surf2); color:var(--txt2); font-size:12px; font-weight:600;
+  cursor:pointer; transition:all .18s; text-align:center;
+}
+.media-btn:active { transform:scale(.94); background:var(--accent); color:#fff; border-color:transparent; }
+.media-btn.recording { background:rgba(255,59,48,.15); color:var(--red); border-color:rgba(255,59,48,.35); }
+.chat-row-in { display:flex; align-items:flex-end; gap:8px; }
+#chat-ta {
+  flex:1; background:var(--surf2); border:1.5px solid var(--border); border-radius:22px;
+  padding:10px 16px; font-size:16px; color:var(--txt);
+  outline:none; resize:none; direction:rtl; text-align:right;
+  min-height:42px; max-height:100px; line-height:1.4; overflow-y:auto;
+  transition:border-color .2s, background .3s;
+}
+#chat-ta:focus { border-color:var(--accent); }
+#chat-ta::placeholder { color:var(--txt4); }
+.send-btn {
+  width:42px; height:42px; flex-shrink:0; border:none; border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#30aaff); color:#fff; font-size:18px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  box-shadow:0 3px 12px var(--accent-sh);
+  transition:transform .15s, background .3s, box-shadow .3s;
+}
+.send-btn:active { transform:scale(.84); }
+
+/* Recording bar */
+#rec-bar {
+  display:none; align-items:center; gap:8px;
+  padding:5px 14px; background:rgba(255,59,48,.10);
+  border-radius:22px; font-size:13px; font-weight:600; color:var(--red);
+}
+#rec-bar.show { display:flex; }
+.rec-dot { width:8px; height:8px; border-radius:50%; background:var(--red); animation:recPulse 1s infinite; flex-shrink:0; }
+@keyframes recPulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+/* ══════════════════════════════════════════════════════════
+   §21  NOTES SCREEN
+══════════════════════════════════════════════════════════ */
+#s-notes { padding:0; justify-content:flex-start; }
+#notes-wrap { flex:1; width:100%; display:flex; flex-direction:column; min-height:0; overflow:hidden; }
+#notes-list {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  padding:12px 14px 8px; display:flex; flex-direction:column; gap:10px;
+  -webkit-overflow-scrolling:touch;
+}
+#notes-list::-webkit-scrollbar { display:none; }
+.note-card {
+  border-radius:18px; padding:16px 18px; cursor:pointer;
+  animation:slideUp .3s cubic-bezier(.34,1.56,.64,1) both;
+  transition:transform .18s;
+}
+.note-card:active { transform:scale(.97); }
+.note-card.unread    { border-right:3px solid var(--accent); background:var(--surf); }
+.note-card.mine      { border-right:3px solid var(--pink);   background:var(--surf2); }
+.note-card.read-mine { border-right:3px solid var(--green);  background:var(--surf2); }
+.note-hdr  { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.note-av   { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; background:linear-gradient(135deg,#ff2d55,#af52de); }
+.note-av.me{ background:linear-gradient(135deg,#007aff,#30aaff); }
+.note-from { font-size:13px; font-weight:600; color:var(--txt2); }
+.note-time { font-size:11px; color:var(--txt4); margin-right:auto; }
+.note-status { font-size:14px; }
+.note-body { font-size:16px; line-height:1.55; color:var(--txt); direction:rtl; text-align:right; word-break:break-word; white-space:pre-wrap; }
+.note-read-tag { font-size:11px; color:var(--green); font-weight:600; margin-top:6px; }
+
+#notes-bar {
+  width:100%; flex-shrink:0;
+  padding:10px 14px max(env(safe-area-inset-bottom,0px),10px);
+  display:flex; flex-direction:column; gap:8px;
+  background:var(--surf); backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+  border-top:1px solid var(--sep);
+}
+#lang-row { display:flex; gap:8px; align-items:center; }
+.lang-btn {
+  height:32px; padding:0 13px;
+  border:1.5px solid var(--border); border-radius:10px;
+  background:var(--surf2); color:var(--txt2); font-size:13px; font-weight:600;
+  cursor:pointer; transition:all .18s; flex-shrink:0;
+}
+.lang-btn.on  { background:var(--accent); color:#fff; border-color:transparent; }
+.lang-btn:active { transform:scale(.9); }
+.kb-toggle {
+  height:32px; width:32px; border:1.5px solid var(--border); border-radius:10px;
+  background:var(--surf2); color:var(--txt2); font-size:16px;
+  display:flex; align-items:center; justify-content:center;
+  cursor:pointer; transition:all .18s; flex-shrink:0;
+}
+.kb-toggle.on { background:var(--purple); color:#fff; border-color:transparent; }
+.kb-toggle:active { transform:scale(.9); }
+.note-input-row { display:flex; align-items:flex-end; gap:8px; }
+#note-ta {
+  flex:1; background:var(--surf2); border:1.5px solid var(--border); border-radius:18px;
+  padding:10px 16px; font-size:16px; color:var(--txt);
+  outline:none; resize:none; direction:rtl; text-align:right;
+  min-height:40px; max-height:120px; line-height:1.4; overflow-y:auto;
+  transition:border-color .2s, background .3s;
+}
+#note-ta:focus { border-color:var(--accent); }
+#note-ta::placeholder { color:var(--txt4); }
+.note-send {
+  width:40px; height:40px; flex-shrink:0; border:none; border-radius:50%;
+  background:linear-gradient(135deg,#ff2d55,#af52de); color:#fff; font-size:18px;
+  display:flex; align-items:center; justify-content:center; cursor:pointer;
+  box-shadow:0 3px 12px rgba(255,45,85,.32);
+  transition:transform .15s, background .3s, box-shadow .3s;
+}
+.note-send:active { transform:scale(.84); }
+
+/* ══════════════════════════════════════════════════════════
+   §22  CUSTOM KEYBOARD (shared: translator + notes)
+══════════════════════════════════════════════════════════ */
+.kbd-wrap {
+  width:100%; flex-shrink:0; background:var(--kbg);
+  padding:8px 5px max(env(safe-area-inset-bottom,0px),8px);
+  border-top:1px solid var(--sep); display:none;
+  transition:background .3s;
+}
+.kbd-wrap.show { display:block; }
+#trans-kbd.show { display:block; }
+.kb-sw  { display:flex; gap:5px; margin-bottom:7px; padding:0 2px; }
+.kbc {
+  flex:1; padding:7px 2px; border:1.5px solid var(--border); border-radius:8px;
+  font-size:12px; font-weight:600; cursor:pointer;
+  background:var(--surf2); color:var(--txt3); transition:all .18s;
+}
+.kbc.on { background:var(--accent); color:#fff; border-color:transparent; }
+.kb-rows { display:flex; flex-direction:column; gap:5px; }
+.kb-row  { display:flex; justify-content:center; gap:4px; }
+.k {
+  height:42px; flex:1; max-width:36px;
+  background:var(--key); border:none; border-radius:8px;
+  font-size:15px; color:var(--txt); cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:var(--key-sh);
+  transition:transform .09s, background .12s, color .12s;
+  user-select:none; -webkit-user-select:none;
+  position:relative;
+}
+.k:active { transform:scale(.74); background:var(--accent); color:#fff; box-shadow:none; }
+.k.wide   { max-width:52px; flex:1.4; font-size:12px; font-weight:600; }
+.k.space  { max-width:172px; flex:5; font-size:13px; }
+.k.del    { background:var(--key-act); max-width:50px; flex:1.4; }
+.k.ret    { background:var(--key-act); max-width:56px; flex:1.5; font-size:11px; font-weight:700; }
+.k.hidekb { background:var(--key-act); max-width:64px; flex:1.7; font-size:11px; font-weight:700; }
+.k-tip {
+  position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%);
+  background:rgba(0,0,0,.87); color:#fff; font-size:11px; font-weight:600;
+  padding:5px 9px; border-radius:8px; white-space:nowrap; pointer-events:none;
+  opacity:0; transition:opacity .15s; z-index:9999;
+}
+.k-tip::after {
+  content:''; position:absolute; top:100%; left:50%; transform:translateX(-50%);
+  border:5px solid transparent; border-top-color:rgba(0,0,0,.87);
+}
+.k:hover .k-tip { opacity:1; }
+
+/* ══════════════════════════════════════════════════════════
+   §23  TRANSLATOR SCREEN
+══════════════════════════════════════════════════════════ */
+#s-trans { padding:0; justify-content:flex-start; }
+#tb {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  padding:16px; display:flex; flex-direction:column; gap:12px;
+  -webkit-overflow-scrolling:touch;
+}
+#tb::-webkit-scrollbar { display:none; }
+.pills { display:flex; gap:8px; }
+.pill  {
+  flex:1; padding:9px; border:1.5px solid var(--border); border-radius:var(--rsm);
+  background:var(--surf2); color:var(--txt2); font-size:14px; font-weight:600;
+  cursor:pointer; text-align:center; transition:all .18s;
+}
+.pill.on { background:var(--accent); color:#fff; border-color:transparent; }
+.fl   { display:flex; flex-direction:column; gap:6px; }
+.fl-l { font-size:12px; font-weight:600; color:var(--txt3); }
+.txa  {
+  width:100%; background:var(--surf2); border:1.5px solid var(--border); border-radius:var(--rsm);
+  padding:13px 15px; font-size:16px; color:var(--txt);
+  direction:rtl; text-align:right; resize:none; outline:none;
+  min-height:82px; line-height:1.5; transition:border-color .2s, background .3s;
+}
+.txa:focus { border-color:var(--accent); }
+.txa.ro    { color:var(--txt2); }
+.arr   { text-align:center; font-size:26px; margin:2px 0; }
+.strip { display:flex; gap:8px; }
+.ab    { flex:1; padding:12px 8px; border:none; border-radius:var(--rsm); font-size:14px; font-weight:600; cursor:pointer; transition:opacity .15s,transform .15s; }
+.ab:active { opacity:.78; transform:scale(.97); }
+.ab-b  { background:var(--accent); color:#fff; }
+.ab-g  { background:var(--green);  color:#fff; }
+.ab-gh { background:var(--surf2);  color:var(--txt2); border:1.5px solid var(--border); }
+
+/* ══════════════════════════════════════════════════════════
+   §24  DESKTOP CENTERING
+══════════════════════════════════════════════════════════ */
+@media(min-width:600px){
+  #s-notes,#s-trans,#s-chat { align-items:center; }
+  #notes-wrap,#chat-wrap {
+    max-width:480px; width:100%; border-radius:var(--r); overflow:hidden;
+    box-shadow:var(--sh); background:var(--surf);
+    backdrop-filter:var(--blur); -webkit-backdrop-filter:var(--blur);
+    border:1px solid var(--border); max-height:calc(100vh - 80px); margin:0 auto;
+  }
+  #s-home { gap:32px; }
+  .tile-grid { max-width:400px; }
+}
+</style>
+</head>
+<body>
+
+<!-- §A  Background orbs -->
+<div id="bg">
+  <div class="orb o1"></div>
+  <div class="orb o2"></div>
+  <div class="orb o3"></div>
+  <div class="orb o4"></div>
+</div>
+
+<!-- §B  Boot / Loading screen -->
+<div id="boot-screen">
+  <div class="boot-spinner"></div>
+  <div class="boot-label" id="boot-label">جارٍ تحميل التطبيق…</div>
+</div>
+
+<!-- §C  Floating controls -->
+<button class="float-btn" id="theme-btn" aria-label="وضع الإضاءة">☀️</button>
+<button class="float-btn" id="love-btn"  aria-label="وضع الحب">🤍</button>
+
+<!-- §D  Top Love Text Header — Extra-Large, Bold, Arabic -->
+<div id="top-love-text">
+  <span id="tlv-text"></span><span id="tlv-cursor"></span>
+</div>
+
+<!-- §E  Toast -->
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- §F  Context menu (long-press / right-click) -->
+<div id="ctx-menu">
+  <div class="ctx-item" id="ctx-copy">📋 نسخ النص</div>
+  <div class="ctx-item danger" id="ctx-delete">🗑️ حذف الرسالة</div>
+</div>
+
+<!-- §G  Image lightbox -->
+<div id="lightbox">
+  <img id="lb-img" src="" alt="صورة">
+</div>
+
+<!-- §H  Hidden file inputs -->
+<input type="file" id="fi-img" accept="image/*" multiple>
+<input type="file" id="fi-vid" accept="video/*">
+
+<!-- ════════════════════ SCREENS ════════════════════ -->
+
+<!-- LOGIN -->
+<div class="screen hide" id="s-login">
+  <div class="glass login-card">
+    <div class="login-emblem">🦋</div>
+    <div class="login-title">Iramti Pro</div>
+    <div class="login-sub">منطقة سرية خاصة<br>💕 فقط لنا 💕</div>
+    <input class="inp" id="pw-in" type="password" placeholder="كلمة المرور" autocomplete="off">
+    <div class="err" id="pw-err"></div>
+    <button class="btn btn-pink" id="login-btn">دخول 🦋</button>
+  </div>
+</div>
+
+<!-- USER SELECT -->
+<div class="screen hide" id="s-usersel">
+  <div class="glass user-card">
+    <div style="font-size:26px;font-weight:900;text-align:center">أنا…</div>
+    <div style="font-size:13px;color:var(--txt3);text-align:center">اختر هويتك</div>
+    <button class="user-btn u1" id="sel-u1">
+      <div class="u-av">🌸</div>
+      <div><div class="u-name">رامتي</div><div class="u-sub">حبيبتي الغالية</div></div>
+    </button>
+    <button class="user-btn u2" id="sel-u2">
+      <div class="u-av">💙</div>
+      <div><div class="u-name">أنا</div><div class="u-sub">الطرف الآخر</div></div>
+    </button>
+  </div>
+</div>
+
+<!-- HOME -->
+<div class="screen hide" id="s-home">
+  <div>
+    <div class="home-title">Iramti Pro 🦋</div>
+    <div class="home-sub">اختر وجهتك</div>
+  </div>
+  <div class="tile-grid">
+    <div class="glass tile" id="go-chat">
+      <div class="tile-icon ti-chat">💬<span class="tile-badge" id="b-chat"></span></div>
+      <div><div class="tile-label">Chat السري</div><div class="tile-desc">رسائل + صور + صوت + فيديو</div></div>
+      <div class="tile-chev">›</div>
+    </div>
+    <div class="glass tile" id="go-notes">
+      <div class="tile-icon ti-notes">📝<span class="tile-badge" id="b-notes"></span></div>
+      <div><div class="tile-label">Notes السرية</div><div class="tile-desc">اكتب ملاحظة — تُرى فوراً</div></div>
+      <div class="tile-chev">›</div>
+    </div>
+    <div class="glass tile" id="go-trans">
+      <div class="tile-icon ti-trans">🔤</div>
+      <div><div class="tile-label">Translator</div><div class="tile-desc">اللغة السرية ↔ العربية</div></div>
+      <div class="tile-chev">›</div>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div class="screen hide" id="s-chat" style="padding:0;justify-content:flex-start">
+  <div id="chat-wrap">
+    <div class="nav">
+      <div class="back" id="chat-back">‹ رجوع</div>
+      <div class="nav-mid">
+        <div class="nav-t">💬 Chat السري</div>
+        <div class="nav-s" id="chat-status">يتصل…</div>
+      </div>
+      <div class="nav-r"><div class="status-dot off" id="chat-dot"></div></div>
+    </div>
+    <div id="chat-list">
+      <div class="empty-state" id="chat-empty">
+        <div class="empty-icon">💬</div>
+        <div class="empty-title">لا توجد رسائل بعد</div>
+        <div class="empty-desc">ابدأ المحادثة 💕</div>
+      </div>
+    </div>
+    <div id="chat-bar">
+      <div id="rec-bar">
+        <div class="rec-dot"></div>
+        <span id="rec-time">0:00</span>
+        <span>جارٍ التسجيل…</span>
+      </div>
+      <div class="media-row">
+        <button class="media-btn" id="btn-img">🖼 صورة</button>
+        <button class="media-btn" id="btn-vid">🎬 فيديو</button>
+        <button class="media-btn" id="btn-mic">🎙 صوت</button>
+      </div>
+      <div class="chat-row-in">
+        <textarea id="chat-ta" rows="1" placeholder="اكتب رسالة…" dir="rtl"></textarea>
+        <button class="send-btn" id="chat-send" aria-label="إرسال">▲</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTES -->
+<div class="screen hide" id="s-notes" style="padding:0;justify-content:flex-start">
+  <div id="notes-wrap">
+    <div class="nav">
+      <div class="back" id="notes-back">‹ رجوع</div>
+      <div class="nav-mid">
+        <div class="nav-t">📝 Notes السرية</div>
+        <div class="nav-s" id="notes-status">يتصل…</div>
+      </div>
+      <div class="nav-r"><div class="status-dot off" id="notes-dot"></div></div>
+    </div>
+    <div id="notes-list">
+      <div class="empty-state" id="notes-empty">
+        <div class="empty-icon">📭</div>
+        <div class="empty-title">لا توجد ملاحظات بعد</div>
+        <div class="empty-desc">اكتبي أول ملاحظة 💕</div>
+      </div>
+    </div>
+    <div id="notes-bar">
+      <div id="lang-row">
+        <button class="lang-btn on" id="nb-ar"  onclick="notesLang('ar')">🔤 عربي</button>
+        <button class="lang-btn"    id="nb-sym" onclick="notesLang('sym')">✨ رموز</button>
+        <div style="flex:1"></div>
+        <div class="kb-toggle" id="kb-tog" onclick="toggleNotesKbd()">⌨️</div>
+      </div>
+      <div class="note-input-row">
+        <textarea id="note-ta" rows="1" placeholder="اكتب ملاحظتك…" dir="rtl"></textarea>
+        <button class="note-send" id="note-send" aria-label="إرسال">▲</button>
+      </div>
+    </div>
+    <div class="kbd-wrap" id="notes-kbd">
+      <div class="kb-sw">
+        <button class="kbc on" id="nkb-ar"  onclick="notesKbdSw('ar')">🔤 عربي</button>
+        <button class="kbc"    id="nkb-sym" onclick="notesKbdSw('sym')">✨ رموز</button>
+        <button class="kbc"    id="nkb-num" onclick="notesKbdSw('num')">🔢 أرقام</button>
+      </div>
+      <div class="kb-rows" id="nkb-rows"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TRANSLATOR -->
+<div class="screen hide" id="s-trans" style="padding:0;justify-content:flex-start">
+  <div class="nav">
+    <div class="back" id="trans-back">‹ رجوع</div>
+    <div class="nav-mid">
+      <div class="nav-t">🔤 Translator</div>
+      <div class="nav-s">اللغة السرية ↔ العربية</div>
+    </div>
+    <div class="nav-r"></div>
+  </div>
+  <div id="tb">
+    <div class="pills">
+      <button class="pill on" id="m-a2s" onclick="setTMode('a2s')">عربي → رموز</button>
+      <button class="pill"    id="m-s2a" onclick="setTMode('s2a')">رموز → عربي</button>
+    </div>
+    <div class="fl">
+      <div class="fl-l" id="t-lbl-in">📝 النص العربي</div>
+      <textarea class="txa" id="t-in" placeholder="اكتب النص العربي هنا…" dir="rtl"></textarea>
+    </div>
+    <div class="arr">⬇️</div>
+    <div class="fl">
+      <div class="fl-l" id="t-lbl-out">✨ الرموز السرية</div>
+      <textarea class="txa ro" id="t-out" placeholder="النتيجة…" dir="rtl" readonly></textarea>
+    </div>
+    <div class="strip">
+      <button class="ab ab-b" onclick="doTrans()">ترجم ↕</button>
+      <button class="ab ab-g" onclick="copyTrans()">نسخ 📋</button>
+      <button class="ab ab-gh" onclick="clrTrans()">مسح 🗑</button>
+    </div>
+  </div>
+  <div class="kbd-wrap show" id="trans-kbd">
+    <div class="kb-sw">
+      <button class="kbc on" id="tkb-ar"  onclick="transKbdSw('ar')">🔤 عربي</button>
+      <button class="kbc"    id="tkb-sym" onclick="transKbdSw('sym')">✨ رموز</button>
+      <button class="kbc"    id="tkb-num" onclick="transKbdSw('num')">🔢 أرقام</button>
+    </div>
+    <div class="kb-rows" id="tkb-rows"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     JAVASCRIPT — IRAMTI PRO V7 ULTRA-STABLE EDITION
+     KEY FIXES:
+     1. Default firebase.apps.length init — no custom app name
+     2. 15-retry bootloader — no white-screen hang
+     3. Storage delete on message delete
+     4. Storage-full friendly error handling
+══════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ─────────────────────────────────────────────────────────────
+   FIREBASE V3.0 CONFIG
+───────────────────────────────────────────────────────────── */
+const FB_CFG = {
+  apiKey:            "AIzaSyDrKUG5AgKAPdmEDp1DKRWLvaYoTCJ8o3I",
+  authDomain:        "iramti-v-3-0.firebaseapp.com",
+  projectId:         "iramti-v-3-0",
+  storageBucket:     "iramti-v-3-0.firebasestorage.app",
+  messagingSenderId: "1041550108191",
+  appId:             "1:1041550108191:web:e1656ed3ffc73d3b73572a"
+};
+
+/* ─────────────────────────────────────────────────────────────
+   V8 SMART-RETRY BOOTLOADER — ULTRA-PATIENT EDITION
+   ────────────────────────────────────────────────────────────
+   FIXES vs V7:
+   1. 40 retries × 600ms = 24 seconds — handles slow WiFi startup.
+   2. First attempt delayed 800ms (gives CDN more breathing room).
+   3. After failure: shows ♻️ Retry button — no full page reload needed.
+   4. Retry reloads the CDN scripts dynamically if missing.
+   5. Better error messages — network vs init errors differentiated.
+───────────────────────────────────────────────────────────── */
+let DB    = null;   // Firestore
+let STORE = null;   // Storage
+let FB_OK = false;  // Ready flag
+let _bootAborted = false;
+
+function _showRetryBtn() {
+  const existing = document.getElementById('boot-retry-btn');
+  if (existing) return;
+  const btn = document.createElement('button');
+  btn.id = 'boot-retry-btn';
+  btn.textContent = '♻️ إعادة المحاولة';
+  btn.style.cssText = [
+    'margin-top:18px;padding:12px 32px;border:none;border-radius:22px;',
+    'background:linear-gradient(135deg,#007aff,#30aaff);color:#fff;',
+    'font-size:15px;font-weight:700;cursor:pointer;',
+    'box-shadow:0 4px 18px rgba(0,122,255,.38);',
+    'font-family:-apple-system,sans-serif;'
+  ].join('');
+  btn.onclick = function() {
+    _bootAborted = false;
+    btn.remove();
+    const lbl = document.getElementById('boot-label');
+    lbl.className = 'boot-label';
+    lbl.textContent = 'جارٍ تحميل Firebase…';
+    // Re-inject CDN scripts if firebase is still missing
+    if (typeof firebase === 'undefined') {
+      const scripts = [
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js',
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js',
+        'https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js'
+      ];
+      let loaded = 0;
+      scripts.forEach(src => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => { if (++loaded === scripts.length) setTimeout(() => tryBoot(1), 300); };
+        s.onerror = () => { loaded++; };
+        document.head.appendChild(s);
+      });
+    } else {
+      setTimeout(() => tryBoot(1), 200);
+    }
+  };
+  document.getElementById('boot-screen').appendChild(btn);
+}
+
+function tryBoot(attempt) {
+  if (_bootAborted) return;
+  const labelEl = document.getElementById('boot-label');
+
+  const ready = (
+    typeof firebase !== 'undefined' &&
+    typeof firebase.initializeApp === 'function' &&
+    typeof firebase.firestore === 'function' &&
+    typeof firebase.storage === 'function'
+  );
+
+  if (!ready) {
+    const MAX = 40; // 40 × 600ms = 24 seconds — enough for slow WiFi
+    if (attempt >= MAX) {
+      _bootAborted = true;
+      labelEl.className = 'boot-error';
+      labelEl.innerHTML = '❌ تعذّر تحميل Firebase<br>تحقق من اتصالك بالإنترنت';
+      _showRetryBtn();
+      return;
+    }
+    labelEl.textContent = `جارٍ تحميل Firebase… (${attempt}/${MAX})`;
+    setTimeout(() => tryBoot(attempt + 1), 600);
+    return;
+  }
+
+  // V8: Default initialization — no custom app name
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(FB_CFG);
+    }
+    DB    = firebase.firestore();
+    STORE = firebase.storage();
+
+    // Offline persistence — silent fail (Safari / private mode safe)
+    DB.enablePersistence({ synchronizeTabs: false }).catch(() => {});
+
+    FB_OK = true;
+  } catch(e) {
+    _bootAborted = true;
+    labelEl.className = 'boot-error';
+    labelEl.innerHTML = '❌ خطأ في Firebase<br><small style="font-size:12px;opacity:.7">' + e.message + '</small>';
+    console.error('[V8 Boot] Firebase init error:', e);
+    _showRetryBtn();
+    return;
+  }
+
+  // Success — fade out boot, show login
+  const bootEl = document.getElementById('boot-screen');
+  bootEl.classList.add('fade-out');
+  setTimeout(() => {
+    bootEl.style.display = 'none';
+    document.getElementById('s-login').classList.remove('hide');
+  }, 420);
+}
+
+// Delay first attempt: 800ms — more breathing room for CDN scripts on slow WiFi
+setTimeout(() => tryBoot(1), 800);
+
+/* ─────────────────────────────────────────────────────────────
+   GLOBAL APP STATE
+───────────────────────────────────────────────────────────── */
+const G = {
+  screen:   's-login',
+  dark:     false,
+  love:     false,
+  loggedIn: false,
+  user:     '', // 'ramti' | 'me'
+};
+
+/* ─────────────────────────────────────────────────────────────
+   NAVIGATION
+───────────────────────────────────────────────────────────── */
+function go(id) {
+  document.getElementById(G.screen).classList.add('hide');
+  G.screen = id;
+  setTimeout(() => document.getElementById(id).classList.remove('hide'), 20);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TOAST
+───────────────────────────────────────────────────────────── */
+let _toastTimer = null;
+function toast(msg, dur) {
+  dur = dur || 2800;
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => el.classList.remove('show'), dur);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   NOTIFICATIONS
+───────────────────────────────────────────────────────────── */
+let _notifOK = false;
+function askNotif() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'granted') { _notifOK = true; return; }
+  if (Notification.permission !== 'denied') {
+    Notification.requestPermission().then(p => {
+      _notifOK = (p === 'granted');
+      if (_notifOK) toast('🔔 الإشعارات مفعّلة!', 2000);
+    });
+  }
+}
+function sendNotif(title, body) {
+  if (!_notifOK || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, {
+      body, dir:'rtl', lang:'ar',
+      icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">🦋</text></svg>',
+      tag:'iramti'
+    });
+    n.onclick = () => { window.focus(); n.close(); };
+    setTimeout(() => n.close(), 6000);
+  } catch(_) {}
+}
+
+/* ─────────────────────────────────────────────────────────────
+   PARTICLE FX — always cleans up after 1.5s
+───────────────────────────────────────────────────────────── */
+const FXC = ['🦋','✨','🌸','⭐','💫','✧','♡','🌼','💕','🎀'];
+function spawnFx(rect, n) {
+  n = n || 5;
+  const cx = rect.left + rect.width  / 2;
+  const cy = rect.top  + rect.height / 2;
+  for (let i = 0; i < n; i++) {
+    setTimeout(() => _spawnPart(cx + (Math.random()-.5)*55, cy + (Math.random()-.5)*32), i * 55);
+  }
+}
+function _spawnPart(x, y, sz) {
+  sz = sz || 16;
+  const el = document.createElement('div');
+  el.className = 'fx-particle';
+  el.textContent = FXC[Math.floor(Math.random() * FXC.length)];
+  el.style.cssText = [
+    `--x:${x}px;--y:${y}px;--sz:${sz}px;`,
+    `--dx:${(Math.random()-.5)*95}px;--dy:${-(55+Math.random()*100)}px;`,
+    `--r0:${(Math.random()-.5)*20}deg;`,
+    `--r1:${(Math.random()-.5)*42}deg;`,
+    `--r2:${(Math.random()-.5)*65}deg;`
+  ].join('');
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+document.addEventListener('click', e => { if (Math.random() > .82) _spawnPart(e.clientX, e.clientY, 13); });
+
+/* ─────────────────────────────────────────────────────────────
+   DARK MODE
+───────────────────────────────────────────────────────────── */
+document.getElementById('theme-btn').onclick = function() {
+  G.dark = !G.dark;
+  document.documentElement.toggleAttribute('data-dark', G.dark);
+  this.textContent = G.dark ? '🌙' : '☀️';
+  spawnFx(this.getBoundingClientRect(), 4);
+};
+
+/* ─────────────────────────────────────────────────────────────
+   LOVE MODE
+───────────────────────────────────────────────────────────── */
+document.getElementById('love-btn').onclick = function() {
+  G.love = !G.love;
+  applyLove(G.love);
+  spawnFx(this.getBoundingClientRect(), G.love ? 10 : 3);
+  toast(G.love ? '❤️ Love Mode مفعّل' : '🤍 Normal Mode مفعّل', 2000);
+};
+function applyLove(on) {
+  document.body.classList.toggle('love-mode', on);
+  document.getElementById('love-btn').textContent = on ? '❤️' : '🤍';
+  if (on && G.loggedIn) {
+    startTopText();
+    startHearts();
+    spawnButterflies(8);
+  } else {
+    stopTopText();
+    stopHearts();
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TOP LOVE TEXT ANIMATION — V7 ENHANCED
+   Position: Fixed top header. Typography: EXTRA LARGE (2.5rem),
+   BOLD, elegant Arabic font. Loop: type → pause 2s → delete →
+   emoji version → repeat. STOPS IMMEDIATELY on Normal Mode.
+───────────────────────────────────────────────────────────── */
+const LOVE_PHRASES_AR = [
+  'رامتي وحلالي',
+  'أعشقك يا نبضي',
+  'راما قلبي',
+  'فردتي وتوأمي',
+  'أحبك يا دنيتي',
+  'رامتي وملاكي'
+];
+
+let _tlvTimer   = null;
+let _tlvIdx     = 0;
+let _tlvChar    = 0;
+let _tlvDel     = false;
+let _tlvPhase   = 'ar'; // 'ar' | 'sym'
+let _tlvPhrases = null;
+
+function startTopText() {
+  if (!_tlvPhrases) _tlvPhrases = LOVE_PHRASES_AR.map(phraseToSym);
+  document.getElementById('top-love-text').classList.add('visible');
+  clearTimeout(_tlvTimer);
+  _tlvChar = 0; _tlvDel = false;
+  _tlvTick();
+}
+function stopTopText() {
+  clearTimeout(_tlvTimer);
+  _tlvTimer = null;
+  document.getElementById('top-love-text').classList.remove('visible');
+  document.getElementById('tlv-text').textContent = '';
+}
+function _tlvTick() {
+  if (!G.love) { stopTopText(); return; } // STRICT — check every tick
+  const phrases = _tlvPhase === 'ar' ? LOVE_PHRASES_AR : _tlvPhrases;
+  const full    = phrases[_tlvIdx % phrases.length];
+  const el      = document.getElementById('tlv-text');
+  if (!_tlvDel) {
+    _tlvChar++;
+    el.textContent = full.slice(0, _tlvChar);
+    if (_tlvChar >= full.length) {
+      _tlvDel   = true;
+      _tlvTimer = setTimeout(_tlvTick, 2000); // 2s pause
+    } else {
+      _tlvTimer = setTimeout(_tlvTick, 72);
+    }
+  } else {
+    _tlvChar--;
+    el.textContent = full.slice(0, _tlvChar);
+    if (_tlvChar <= 0) {
+      _tlvDel = false;
+      _tlvIdx++;
+      if (_tlvIdx > 0 && _tlvIdx % LOVE_PHRASES_AR.length === 0) {
+        _tlvPhase = (_tlvPhase === 'ar') ? 'sym' : 'ar';
+      }
+      _tlvTimer = setTimeout(_tlvTick, 320);
+    } else {
+      _tlvTimer = setTimeout(_tlvTick, 36);
+    }
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   BUTTERFLY SYSTEM — 3-second self-cleaning (performance fix)
+   Every butterfly is removed from DOM exactly 3000ms after creation.
+───────────────────────────────────────────────────────────── */
+function spawnButterflies(count) {
+  count = count || 1;
+  const sizes    = [60, 80, 100, 120, 145];
+  const durations = [2.4, 2.8, 3.0];
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      if (!G.love) return;
+      const bf = document.createElement('div');
+      bf.className = 'butterfly-el';
+      bf.textContent = '🦋';
+      const sz  = sizes[Math.floor(Math.random() * sizes.length)];
+      const dur = durations[Math.floor(Math.random() * durations.length)];
+      bf.style.cssText = [
+        `--bsz:${sz}px;`,
+        `--bdur:${dur}s;`,
+        `--bx:${15 + Math.random() * 70}vw;`,
+        `--by:${25 + Math.random() * 50}vh;`,
+        `--br0:${(Math.random()-.5)*30}deg;`,
+        `--br1:${(Math.random()-.5)*20}deg;`,
+        `--br2:${(Math.random()-.5)*22}deg;`,
+        `--bmx:${(Math.random()-.5)*90}px;`,
+        `--bmx2:${(Math.random()-.5)*130}px;`,
+        `--bmx3:${(Math.random()-.5)*160}px;`
+      ].join('');
+      document.body.appendChild(bf);
+      // MANDATORY 3-second cleanup — performance fix
+      setTimeout(() => bf.remove(), 3000);
+    }, i * 200);
+  }
+}
+
+// Butterfly trigger: typing "رامتي" in any input
+let _bfCooldown = false;
+function triggerBf(text) {
+  if (!G.love || _bfCooldown) return;
+  if (text.includes('رامتي')) {
+    _bfCooldown = true;
+    spawnButterflies(5);
+    setTimeout(() => { _bfCooldown = false; }, 4000);
+  }
+}
+document.addEventListener('input', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') {
+    triggerBf(e.target.value || '');
+  }
+});
+
+/* ─────────────────────────────────────────────────────────────
+   HEART RAIN — love mode only, self-cleaning
+───────────────────────────────────────────────────────────── */
+const HEARTS = ['❤️','💕','💖','💗','🌸','💝','✨','💞','🎀'];
+let _heartInterval = null;
+function spawnHeart() {
+  if (!G.love) return;
+  const el  = document.createElement('div');
+  el.className = 'love-heart';
+  el.textContent = HEARTS[Math.floor(Math.random() * HEARTS.length)];
+  const dur = 4500 + Math.random() * 4000;
+  el.style.cssText = [
+    `left:${6 + Math.random() * 88}vw;`,
+    `--hs:${14 + Math.random() * 14}px;`,
+    `--hd:${dur}ms;`,
+    `--hr:${(Math.random() * 40 - 20)}deg;`
+  ].join('');
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), dur + 100);
+}
+function startHearts() {
+  clearInterval(_heartInterval);
+  spawnHeart();
+  _heartInterval = setInterval(spawnHeart, 1300);
+}
+function stopHearts() {
+  clearInterval(_heartInterval);
+  _heartInterval = null;
+  document.querySelectorAll('.love-heart').forEach(h => h.remove());
+}
+
+/* ─────────────────────────────────────────────────────────────
+   IMAGE LIGHTBOX
+───────────────────────────────────────────────────────────── */
+const lightbox = document.getElementById('lightbox');
+lightbox.addEventListener('click', () => lightbox.classList.remove('open'));
+function openLightbox(src) {
+  document.getElementById('lb-img').src = src;
+  lightbox.classList.add('open');
+}
+
+/* ─────────────────────────────────────────────────────────────
+   CONTEXT MENU — right-click (desktop) + long-press (mobile)
+   V7 FIX: Deleting a media message ALSO deletes from Storage
+───────────────────────────────────────────────────────────── */
+let _ctxTarget = null;
+const ctxEl = document.getElementById('ctx-menu');
+
+function openCtx(e, data) {
+  _ctxTarget = data;
+  const x = Math.min(e.clientX, window.innerWidth  - 200);
+  const y = Math.min(e.clientY, window.innerHeight - 120);
+  ctxEl.style.left = x + 'px';
+  ctxEl.style.top  = y + 'px';
+  document.getElementById('ctx-delete').style.display = data.isMe ? '' : 'none';
+  ctxEl.classList.add('open');
+}
+function closeCtx() { ctxEl.classList.remove('open'); _ctxTarget = null; }
+document.addEventListener('click', e => { if (!ctxEl.contains(e.target)) closeCtx(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtx(); });
+
+document.getElementById('ctx-copy').onclick = () => {
+  if (_ctxTarget && _ctxTarget.text) {
+    navigator.clipboard.writeText(_ctxTarget.text).catch(() => {});
+    toast('✅ تم النسخ');
+  }
+  closeCtx();
+};
+
+// V7 FIX: Delete message + DELETE from Firebase Storage (frees space on Free Plan)
+document.getElementById('ctx-delete').onclick = async () => {
+  if (!_ctxTarget) return closeCtx();
+  const id  = _ctxTarget.firestoreId;
+  const url = _ctxTarget.url;
+
+  if (FB_OK && id) {
+    try {
+      // Step 1: Delete media file from Storage first (if any)
+      if (url && STORE) {
+        try {
+          await STORE.refFromURL(url).delete();
+        } catch(storageErr) {
+          // File may already be deleted or URL is external — safe to ignore
+          console.warn('[ctx-delete] Storage delete skipped:', storageErr.code);
+        }
+      }
+      // Step 2: Delete Firestore document
+      await DB.collection('iramti_chat').doc(id).delete();
+      toast('🗑️ تم حذف الرسالة وملفها');
+    } catch(e) {
+      toast('❌ فشل الحذف: ' + e.message, 4000);
+    }
+  } else {
+    // Local fallback
+    _chatMsgs = _chatMsgs.filter(m => m.localId !== _ctxTarget.localId);
+    saveChatLocal();
+    renderChat();
+    toast('🗑️ تم الحذف');
+  }
+  closeCtx();
+};
+
+/* ─────────────────────────────────────────────────────────────
+   LOGIN
+───────────────────────────────────────────────────────────── */
+const PASSWORDS = ['ramtiforever', '1234'];
+document.getElementById('login-btn').onclick = tryLogin;
+document.getElementById('pw-in').addEventListener('keydown', e => { if (e.key === 'Enter') tryLogin(); });
+function tryLogin() {
+  if (PASSWORDS.includes(document.getElementById('pw-in').value)) {
+    spawnFx(document.getElementById('login-btn').getBoundingClientRect(), 8);
+    go('s-usersel');
+  } else {
+    document.getElementById('pw-err').textContent = '❌ كلمة المرور خاطئة';
+    document.getElementById('pw-in').value = '';
+    document.getElementById('pw-in').focus();
+  }
+}
+document.getElementById('sel-u1').onclick = () => { G.user = 'ramti'; afterLogin(); };
+document.getElementById('sel-u2').onclick = () => { G.user = 'me';    afterLogin(); };
+function afterLogin() {
+  G.loggedIn = true;
+  askNotif();
+  go('s-home');
+  updateBadges();
+  setTimeout(watchNoteReads, 1500);
+  setTimeout(watchChatReads, 2000);
+}
+
+/* ─────────────────────────────────────────────────────────────
+   HOME NAV
+───────────────────────────────────────────────────────────── */
+function updateBadges() {
+  const bc = document.getElementById('b-chat');
+  const bn = document.getElementById('b-notes');
+  bc.textContent = _chatUnread;
+  bc.classList.toggle('show', _chatUnread > 0);
+  bn.textContent = _notesUnread;
+  bn.classList.toggle('show', _notesUnread > 0);
+}
+document.getElementById('go-chat').onclick = () => {
+  spawnFx(document.getElementById('go-chat').getBoundingClientRect(), 5);
+  _chatUnread = 0;
+  updateBadges();
+  go('s-chat');
+  loadChat();
+};
+document.getElementById('go-notes').onclick = () => {
+  spawnFx(document.getElementById('go-notes').getBoundingClientRect(), 5);
+  _notesUnread = 0;
+  updateBadges();
+  go('s-notes');
+  loadNotes();
+};
+document.getElementById('go-trans').onclick = () => {
+  spawnFx(document.getElementById('go-trans').getBoundingClientRect(), 5);
+  go('s-trans');
+  buildKbd('t');
+};
+document.getElementById('chat-back').onclick = () => {
+  if (_chatUnsub) { _chatUnsub(); _chatUnsub = null; }
+  go('s-home');
+  updateBadges();
+};
+document.getElementById('notes-back').onclick = () => {
+  if (_notesUnsub) { _notesUnsub(); _notesUnsub = null; }
+  go('s-home');
+  updateBadges();
+};
+document.getElementById('trans-back').onclick = () => go('s-home');
+
+/* ─────────────────────────────────────────────────────────────
+   ════════ CHAT SYSTEM ════════
+───────────────────────────────────────────────────────────── */
+let _chatMsgs   = [];
+let _chatUnsub  = null;
+let _chatUnread = 0;
+
+function loadChat() {
+  document.getElementById('chat-dot').classList.remove('off');
+  document.getElementById('chat-status').textContent = G.user === 'ramti' ? '🌸 رامتي' : '💙 أنا';
+  if (FB_OK && DB) {
+    if (_chatUnsub) _chatUnsub();
+    _chatUnsub = DB.collection('iramti_chat')
+      .orderBy('ts', 'asc').limit(100)
+      .onSnapshot(snap => {
+        _chatMsgs = [];
+        snap.forEach(d => _chatMsgs.push({ firestoreId: d.id, ...d.data() }));
+        renderChat();
+        markChatRead();
+        snap.docChanges().forEach(ch => {
+          if (ch.type === 'added') {
+            const d = ch.doc.data();
+            if (d.from !== G.user && d.ts) {
+              const who     = d.from === 'ramti' ? 'رامتي 🌸' : 'الطرف الآخر';
+              const preview = d.type === 'text'  ? (d.text || '').slice(0,60)
+                            : d.type === 'image' ? '🖼 أرسلت صورة'
+                            : d.type === 'video' ? '🎬 أرسلت فيديو'
+                            : '🎙 رسالة صوتية';
+              sendNotif(`💬 ${who}`, preview);
+              if (G.screen !== 's-chat') { _chatUnread++; updateBadges(); }
+            }
+          }
+        });
+      }, err => {
+        console.warn('[Chat snapshot]', err.message);
+        loadChatLocal();
+      });
+  } else {
+    loadChatLocal();
+  }
+}
+function loadChatLocal() {
+  try { _chatMsgs = JSON.parse(localStorage.getItem('iramti_chat') || '[]'); } catch(_) { _chatMsgs = []; }
+  renderChat();
+  if (!window._chatBC) {
+    window._chatBC = new BroadcastChannel('iramti_chat_v7');
+    window._chatBC.onmessage = ev => {
+      if (!ev.data) return;
+      try { _chatMsgs = JSON.parse(localStorage.getItem('iramti_chat') || '[]'); } catch(_) {}
+      renderChat();
+      if (ev.data.from !== G.user) {
+        sendNotif('💬 رسالة جديدة!', ev.data.preview || '');
+        if (G.screen !== 's-chat') { _chatUnread++; updateBadges(); }
+      }
+    };
+  }
+}
+function saveChatLocal() {
+  try { localStorage.setItem('iramti_chat', JSON.stringify(_chatMsgs.slice(-120))); } catch(_) {}
+}
+function markChatRead() {
+  if (G.screen !== 's-chat' || !FB_OK || !DB) return;
+  _chatMsgs.forEach(m => {
+    if (m.from !== G.user && m.firestoreId && !(m.readBy || []).includes(G.user)) {
+      DB.collection('iramti_chat').doc(m.firestoreId)
+        .update({ readBy: firebase.firestore.FieldValue.arrayUnion(G.user) })
+        .catch(() => {});
+    }
+  });
+}
+
+/* Render chat messages */
+function renderChat() {
+  const list  = document.getElementById('chat-list');
+  const empty = document.getElementById('chat-empty');
+  list.querySelectorAll('.chat-row, .date-sep').forEach(el => el.remove());
+  if (!_chatMsgs.length) { empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+
+  const other = G.user === 'ramti' ? 'me' : 'ramti';
+  let lastDate = '';
+
+  _chatMsgs.forEach((msg, i) => {
+    const isMe = msg.from === G.user;
+    const ts   = msg.ts && msg.ts.toDate ? msg.ts.toDate() : new Date(msg.ts || Date.now());
+    const ds   = ts.toLocaleDateString('ar-EG', { weekday:'long', day:'numeric', month:'long' });
+
+    // Date separator
+    if (ds !== lastDate) {
+      lastDate = ds;
+      const sep = document.createElement('div');
+      sep.className = 'date-sep';
+      sep.innerHTML = `<span class="dsep-line"></span><span>${G.love ? '❤️ ' : ''}${ds}${G.love ? ' ❤️' : ''}</span><span class="dsep-line"></span>`;
+      list.appendChild(sep);
+    }
+
+    const row = document.createElement('div');
+    row.className = 'chat-row' + (isMe ? ' me' : '');
+    row.style.animationDelay = Math.min(i * .016, .28) + 's';
+
+    const av = document.createElement('div');
+    av.className = 'chat-av' + (isMe ? ' me' : '');
+    av.textContent = isMe ? '💙' : '🌸';
+
+    // iOS-style blurred bubble (backdrop-filter: blur(20px))
+    const bub = document.createElement('div');
+    bub.className = 'chat-bubble ' + (isMe ? 'bubble-me' : 'bubble-them');
+
+    if (!isMe) {
+      const sl = document.createElement('div');
+      sl.className = 'bubble-sender';
+      sl.textContent = 'رامتي 🌸';
+      bub.appendChild(sl);
+    }
+
+    const type = msg.type || 'text';
+    if (type === 'text') {
+      const t = document.createElement('span');
+      t.textContent = msg.text || '';
+      t.dir = 'rtl';
+      bub.appendChild(t);
+    } else if (type === 'image') {
+      if (msg.url) {
+        const img = document.createElement('img');
+        img.className = 'chat-img';
+        img.src = msg.url;
+        img.alt = 'صورة';
+        img.loading = 'lazy';
+        img.onclick = () => openLightbox(msg.url);
+        bub.appendChild(img);
+      }
+      if (msg.caption) {
+        const cap = document.createElement('div');
+        cap.textContent = msg.caption;
+        cap.dir = 'rtl';
+        cap.style.marginTop = '6px';
+        bub.appendChild(cap);
+      }
+    } else if (type === 'video') {
+      if (msg.url) {
+        const vid = document.createElement('video');
+        vid.className = 'chat-video';
+        vid.src = msg.url;
+        vid.controls = true;
+        vid.playsInline = true;
+        bub.appendChild(vid);
+      }
+    } else if (type === 'voice') {
+      bub.appendChild(buildVoiceWidget(msg));
+    }
+
+    const timeEl = document.createElement('span');
+    timeEl.className = 'bubble-time';
+    timeEl.textContent = ts.toLocaleTimeString('ar-EG', { hour:'2-digit', minute:'2-digit' });
+    bub.appendChild(timeEl);
+
+    if (isMe) {
+      const st = document.createElement('span');
+      st.className = 'bubble-status';
+      st.textContent = (msg.readBy || []).includes(other) ? '✅' : '⏳';
+      bub.appendChild(st);
+    }
+
+    // Context menu — right-click + long-press
+    // V7: ctxData now includes url for Storage deletion
+    const ctxData = {
+      firestoreId: msg.firestoreId,
+      localId:     msg.localId,
+      text:        msg.text  || '',
+      url:         msg.url   || null, // V7: pass URL for Storage cleanup
+      isMe
+    };
+    bub.addEventListener('contextmenu', e => { e.preventDefault(); openCtx(e, ctxData); });
+    let _lpt;
+    bub.addEventListener('touchstart', () => {
+      _lpt = setTimeout(() => {
+        const r = bub.getBoundingClientRect();
+        openCtx({ clientX: r.left + r.width/2, clientY: r.top }, ctxData);
+      }, 550);
+    }, { passive: true });
+    bub.addEventListener('touchend', () => clearTimeout(_lpt), { passive: true });
+    bub.addEventListener('touchmove', () => clearTimeout(_lpt), { passive: true });
+
+    row.appendChild(av);
+    row.appendChild(bub);
+    list.appendChild(row);
+  });
+
+  // Smooth scroll to bottom — nested rAF ensures DOM paint is complete first
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const list2 = document.getElementById('chat-list');
+    list2.scrollTo({ top: list2.scrollHeight, behavior: 'smooth' });
+  }));
+}
+
+/* Voice note widget */
+function buildVoiceWidget(msg) {
+  const wrap = document.createElement('div');
+  wrap.className = 'voice-note';
+  const play = document.createElement('div');
+  play.className = 'vn-play'; play.textContent = '▶️';
+  const wave = document.createElement('div');
+  wave.className = 'vn-wave';
+  const bars = msg.waveform || Array.from({ length:18 }, () => Math.random());
+  bars.forEach((h, i) => {
+    const b = document.createElement('div');
+    b.className = 'vn-bar';
+    b.style.left   = (i * 5.5) + '%';
+    b.style.height = (16 + h * 64) + '%';
+    wave.appendChild(b);
+  });
+  const dur = document.createElement('div');
+  dur.className = 'vn-dur';
+  dur.textContent = msg.duration ? fmtDur(msg.duration) : '0:00';
+  wrap.append(play, wave, dur);
+  if (msg.url) {
+    const audio = new Audio(msg.url);
+    let playing = false;
+    wrap.onclick = () => {
+      if (playing) { audio.pause(); play.textContent = '▶️'; playing = false; }
+      else         { audio.play(); play.textContent = '⏸️'; playing = true; }
+    };
+    audio.onended = () => { play.textContent = '▶️'; playing = false; };
+  }
+  return wrap;
+}
+function fmtDur(s) {
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return `${m}:${sec<10?'0':''}${sec}`;
+}
+
+/* Send text message */
+document.getElementById('chat-send').onclick = sendChatText;
+document.getElementById('chat-ta').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatText(); }
+});
+document.getElementById('chat-ta').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 100) + 'px';
+});
+
+async function sendChatText() {
+  const txt = document.getElementById('chat-ta').value.trim();
+  if (!txt) return;
+  document.getElementById('chat-ta').value = '';
+  document.getElementById('chat-ta').style.height = 'auto';
+  spawnFx(document.getElementById('chat-send').getBoundingClientRect(), G.love ? 10 : 4);
+  if (G.love) { spawnHeart(); setTimeout(spawnHeart, 300); }
+  const msg = {
+    from: G.user, type: 'text', text: txt,
+    ts: Date.now(), readBy: [],
+    localId: 'c' + Date.now() + Math.random().toString(36).slice(2)
+  };
+  if (FB_OK && DB) {
+    try {
+      await DB.collection('iramti_chat').add({
+        from: msg.from, type: 'text', text: msg.text,
+        ts: firebase.firestore.FieldValue.serverTimestamp(), readBy: []
+      });
+    } catch(e) {
+      console.error('[sendText]', e);
+      toast('❌ فشل الإرسال — محفوظ محلياً', 3000);
+      _chatLocalFallback(msg);
+    }
+  } else {
+    _chatLocalFallback(msg);
+  }
+}
+function _chatLocalFallback(msg) {
+  _chatMsgs.push(msg);
+  saveChatLocal();
+  renderChat();
+  if (window._chatBC) window._chatBC.postMessage({ from: msg.from, preview: msg.text || '', type: 'msg' });
+}
+
+/* ─── MEDIA UPLOAD — safe 3-step sequence
+   V7: Friendly "storage full" error message
+───────────────────────────────────────────────────────────── */
+document.getElementById('btn-img').onclick = () => document.getElementById('fi-img').click();
+document.getElementById('btn-vid').onclick = () => document.getElementById('fi-vid').click();
+
+document.getElementById('fi-img').onchange = async function() {
+  const files = [...this.files]; this.value = '';
+  for (const f of files) await uploadMedia(f, 'image');
+};
+document.getElementById('fi-vid').onchange = async function() {
+  const f = this.files[0]; this.value = '';
+  if (f) await uploadMedia(f, 'video');
+};
+
+// V7: Friendly storage-full detection helper
+function _isStorageFull(e) {
+  const c = e.code || '';
+  return c === 'storage/quota-exceeded' || c === 'storage/unauthorized' || (e.message || '').includes('quota');
+}
+
+async function uploadMedia(file, type) {
+  if (!FB_OK || !STORE) { toast('❌ Firebase Storage غير متاح', 3000); return; }
+  if (file.size > 80 * 1024 * 1024) { toast('❌ الملف أكبر من 80MB', 3000); return; }
+
+  const progRow = document.createElement('div');
+  progRow.className = 'chat-row' + (G.user === 'me' ? ' me' : ''); // me=right, ramti=left
+  const progBub = document.createElement('div');
+  progBub.className = 'upload-prog';
+  progBub.innerHTML = `<div class="up-spinner"></div><span>جارٍ رفع ${type === 'image' ? 'الصورة' : 'الفيديو'}… 0%</span>`;
+  progRow.appendChild(progBub);
+  const list = document.getElementById('chat-list');
+  list.appendChild(progRow);
+  list.scrollTop = list.scrollHeight;
+
+  let url = '';
+  try {
+    const ext  = file.name.split('.').pop() || (type === 'image' ? 'jpg' : 'mp4');
+    const path = `iramti_chat/${type}_${Date.now()}_${G.user}.${ext}`;
+    const ref  = STORE.ref(path);
+    const task = ref.put(file, { contentType: file.type || (type === 'image' ? 'image/jpeg' : 'video/mp4') });
+    await new Promise((resolve, reject) => {
+      task.on('state_changed',
+        snap => {
+          const pct = Math.round(snap.bytesTransferred / snap.totalBytes * 100);
+          progBub.querySelector('span').textContent = `جارٍ الرفع… ${pct}%`;
+        },
+        reject,
+        resolve
+      );
+    });
+    url = await ref.getDownloadURL();
+  } catch(e) {
+    progRow.remove();
+    console.error('[uploadMedia]', e);
+    // V7: Friendly storage-full message
+    if (_isStorageFull(e)) {
+      toast('⚠️ التخزين ممتلئ، يرجى حذف صور قديمة ❤️', 5000);
+    } else {
+      toast('❌ فشل رفع الملف: ' + (e.code || e.message), 4500);
+    }
+    return;
+  }
+  progRow.remove();
+  try {
+    await DB.collection('iramti_chat').add({
+      from: G.user, type, url,
+      ts: firebase.firestore.FieldValue.serverTimestamp(), readBy: []
+    });
+    toast('✅ تم إرسال ' + (type === 'image' ? 'الصورة' : 'الفيديو') + '!', 2000);
+  } catch(e) {
+    console.error('[uploadMedia Firestore]', e);
+    toast('❌ فشل الحفظ في قاعدة البيانات', 3500);
+  }
+}
+
+/* ─── VOICE RECORDING ─── */
+let _mediaRec = null, _recChunks = [], _recStart = null;
+let _recClock = null, _isRec = false;
+
+document.getElementById('btn-mic').onclick = toggleRec;
+
+async function toggleRec() {
+  if (_isRec) { stopRec(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    _recChunks = [];
+    _mediaRec  = new MediaRecorder(stream);
+    _mediaRec.ondataavailable = e => { if (e.data.size > 0) _recChunks.push(e.data); };
+    _mediaRec.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(_recChunks, { type: 'audio/webm' });
+      await sendVoice(blob, (Date.now() - _recStart) / 1000);
+    };
+    _mediaRec.start();
+    _recStart = Date.now();
+    _isRec = true;
+    document.getElementById('btn-mic').classList.add('recording');
+    document.getElementById('btn-mic').textContent = '⏹ إيقاف';
+    document.getElementById('rec-bar').classList.add('show');
+    _recClock = setInterval(() => {
+      document.getElementById('rec-time').textContent = fmtDur((Date.now() - _recStart) / 1000);
+    }, 500);
+    toast('🎙 جارٍ التسجيل…', 3000);
+  } catch(e) {
+    toast('❌ لا يمكن الوصول للميكروفون', 3000);
+  }
+}
+function stopRec() {
+  if (_mediaRec && _mediaRec.state !== 'inactive') _mediaRec.stop();
+  _isRec = false;
+  clearInterval(_recClock);
+  document.getElementById('btn-mic').classList.remove('recording');
+  document.getElementById('btn-mic').textContent = '🎙 صوت';
+  document.getElementById('rec-bar').classList.remove('show');
+}
+
+async function sendVoice(blob, duration) {
+  if (!FB_OK || !STORE) { toast('❌ Firebase Storage مطلوب', 3000); return; }
+  toast('⏫ جارٍ إرسال الرسالة الصوتية…', 8000);
+  const waveform = Array.from({ length:18 }, () => Math.random());
+  let url = '';
+  try {
+    const path = `iramti_chat/voice_${Date.now()}_${G.user}.webm`;
+    const ref  = STORE.ref(path);
+    await ref.put(blob, { contentType: 'audio/webm' });
+    url = await ref.getDownloadURL();
+  } catch(e) {
+    console.error('[sendVoice upload]', e);
+    if (_isStorageFull(e)) {
+      toast('⚠️ التخزين ممتلئ، يرجى حذف رسائل صوتية قديمة ❤️', 5000);
+    } else {
+      toast('❌ فشل رفع الصوت: ' + (e.code || e.message), 4500);
+    }
+    return;
+  }
+  try {
+    await DB.collection('iramti_chat').add({
+      from: G.user, type: 'voice', url, duration, waveform,
+      ts: firebase.firestore.FieldValue.serverTimestamp(), readBy: []
+    });
+    toast('✅ تم إرسال الرسالة الصوتية!', 2000);
+  } catch(e) {
+    console.error('[sendVoice Firestore]', e);
+    toast('❌ فشل حفظ الرسالة الصوتية', 3500);
+  }
+}
+
+/* Chat read watcher */
+function watchChatReads() {
+  if (!FB_OK || !DB) return;
+  const other = G.user === 'ramti' ? 'me' : 'ramti';
+  DB.collection('iramti_chat')
+    .where('from', '==', G.user)
+    .orderBy('ts', 'desc').limit(20)
+    .onSnapshot(snap => {
+      snap.docChanges().forEach(ch => {
+        if (ch.type === 'modified' && (ch.doc.data().readBy || []).includes(other)) {
+          sendNotif('✅ قرأت رسالتك!', (other === 'ramti' ? 'رامتي 🌸' : 'الطرف الآخر') + ' قرأت رسالتك');
+          if (G.screen === 's-chat') toast('✅ قرأت رسالتك!', 2200);
+        }
+      });
+    }, () => {});
+}
+
+/* ─────────────────────────────────────────────────────────────
+   ════════ NOTES SYSTEM ════════
+───────────────────────────────────────────────────────────── */
+let _notesData   = [];
+let _notesUnsub  = null;
+let _notesUnread = 0;
+let _nLang       = 'ar';
+let _nKbdVis     = false;
+let _nkbm        = 'ar';
+
+function loadNotes() {
+  document.getElementById('notes-dot').classList.remove('off');
+  document.getElementById('notes-status').textContent = G.user === 'ramti' ? '🌸 رامتي' : '💙 أنا';
+  if (FB_OK && DB) {
+    if (_notesUnsub) _notesUnsub();
+    _notesUnsub = DB.collection('iramti_notes')
+      .orderBy('ts', 'desc').limit(60)
+      .onSnapshot(snap => {
+        _notesData = [];
+        snap.forEach(d => _notesData.push({ firestoreId: d.id, ...d.data() }));
+        renderNotes();
+        snap.docChanges().forEach(ch => {
+          if (ch.type === 'added') {
+            const d = ch.doc.data();
+            if (d.from !== G.user && d.ts) {
+              const who = d.from === 'ramti' ? 'رامتي 🌸' : 'الطرف الآخر';
+              sendNotif('📝 ملاحظة جديدة!', who + ': ' + (d.text || '').slice(0, 60));
+              if (G.screen !== 's-notes') { _notesUnread++; updateBadges(); }
+            }
+          }
+        });
+      }, () => loadNotesLocal());
+  } else {
+    loadNotesLocal();
+  }
+}
+function loadNotesLocal() {
+  try { _notesData = JSON.parse(localStorage.getItem('iramti_notes') || '[]'); } catch(_) { _notesData = []; }
+  renderNotes();
+  if (!window._notesBC) {
+    window._notesBC = new BroadcastChannel('iramti_notes_v7');
+    window._notesBC.onmessage = ev => {
+      if (!ev.data) return;
+      try { _notesData = JSON.parse(localStorage.getItem('iramti_notes') || '[]'); } catch(_) {}
+      renderNotes();
+      if (ev.data.type === 'new' && ev.data.from !== G.user) {
+        sendNotif('📝 ملاحظة جديدة!', ev.data.preview || '');
+        if (G.screen !== 's-notes') { _notesUnread++; updateBadges(); }
+      }
+      if (ev.data.type === 'read') {
+        const note = _notesData.find(n => (n.firestoreId || n.localId) === ev.data.noteId);
+        if (note && note.from === G.user) {
+          sendNotif('❤️ قرأت ملاحظتك!', 'تمت قراءة ملاحظتك ✅');
+          if (G.screen === 's-notes') toast('❤️ قرأت ملاحظتك!', 2500);
+        }
+      }
+    };
+  }
+}
+function saveNotesLocal() {
+  try { localStorage.setItem('iramti_notes', JSON.stringify(_notesData.slice(0, 100))); } catch(_) {}
+}
+function calcNotesUnread() {
+  _notesUnread = _notesData.filter(n => n.from !== G.user && !(n.readBy || []).includes(G.user)).length;
+  updateBadges();
+}
+
+function renderNotes() {
+  const list  = document.getElementById('notes-list');
+  const empty = document.getElementById('notes-empty');
+  list.querySelectorAll('.note-card').forEach(el => el.remove());
+  if (!_notesData.length) { empty.style.display = 'flex'; return; }
+  empty.style.display = 'none';
+  const other = G.user === 'ramti' ? 'me' : 'ramti';
+  [..._notesData].sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach((note, i) => {
+    const isMe   = note.from === G.user;
+    const isRead = (note.readBy || []).includes(G.user);
+    const robRead= (note.readBy || []).includes(other);
+    const card = document.createElement('div');
+    card.className = 'glass note-card ' + (isMe ? (robRead ? 'read-mine' : 'mine') : 'unread');
+    card.style.animationDelay = (i * .04) + 's';
+    const hdr = document.createElement('div'); hdr.className = 'note-hdr';
+    const av  = document.createElement('div'); av.className  = 'note-av' + (isMe ? ' me' : ''); av.textContent = isMe ? '💙' : '🌸';
+    const frm = document.createElement('div'); frm.className = 'note-from'; frm.textContent = isMe ? 'أنا' : 'رامتي 🌸';
+    const tm  = document.createElement('div'); tm.className  = 'note-time';
+    const t   = note.ts && note.ts.toDate ? note.ts.toDate() : new Date(note.ts || Date.now());
+    tm.textContent = t.toLocaleTimeString('ar-EG', { hour:'2-digit', minute:'2-digit' });
+    const st  = document.createElement('div'); st.className = 'note-status';
+    st.textContent = isMe ? (robRead ? '✅' : '⏳') : (isRead ? '👁️' : '🔵');
+    hdr.append(av, frm, tm, st);
+    const body = document.createElement('div'); body.className = 'note-body'; body.textContent = note.text || '';
+    card.append(hdr, body);
+    if (isMe && robRead) {
+      const rl = document.createElement('div'); rl.className = 'note-read-tag'; rl.textContent = '✅ تمت القراءة';
+      card.appendChild(rl);
+    }
+    if (!isMe && !isRead) {
+      card.addEventListener('click', () => markNoteRead(note, card));
+    } else if (isMe) {
+      card.style.cursor = 'default';
+    }
+    list.appendChild(card);
+  });
+  calcNotesUnread();
+}
+
+async function markNoteRead(note, cardEl) {
+  const st = cardEl.querySelector('.note-status');
+  if (st) st.textContent = '👁️';
+  cardEl.classList.remove('unread');
+  cardEl.style.cursor = 'default';
+  const clone = cardEl.cloneNode(true);
+  cardEl.parentNode.replaceChild(clone, cardEl);
+  spawnFx(clone.getBoundingClientRect(), 3);
+  toast('👁️ تم تحديد كقراءة', 2000);
+  const nid = note.firestoreId || note.localId;
+  if (FB_OK && DB && note.firestoreId) {
+    try {
+      await DB.collection('iramti_notes').doc(note.firestoreId)
+        .update({ readBy: firebase.firestore.FieldValue.arrayUnion(G.user) });
+    } catch(e) { console.warn('[markNoteRead]', e); }
+  } else {
+    const idx = _notesData.findIndex(n => (n.firestoreId || n.localId) === nid);
+    if (idx >= 0) {
+      if (!_notesData[idx].readBy) _notesData[idx].readBy = [];
+      if (!_notesData[idx].readBy.includes(G.user)) _notesData[idx].readBy.push(G.user);
+      saveNotesLocal();
+    }
+    if (window._notesBC) window._notesBC.postMessage({ type: 'read', noteId: nid, reader: G.user });
+  }
+  calcNotesUnread();
+}
+
+document.getElementById('note-send').onclick = sendNote;
+document.getElementById('note-ta').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendNote(); } });
+document.getElementById('note-ta').addEventListener('input', function() { this.style.height = 'auto'; this.style.height = Math.min(this.scrollHeight, 120) + 'px'; });
+
+async function sendNote() {
+  const txt = document.getElementById('note-ta').value.trim();
+  if (!txt) return;
+  document.getElementById('note-ta').value = '';
+  document.getElementById('note-ta').style.height = 'auto';
+  spawnFx(document.getElementById('note-send').getBoundingClientRect(), 4);
+  const note = {
+    from: G.user, text: txt, ts: Date.now(), readBy: [],
+    localId: 'n' + Date.now() + Math.random().toString(36).slice(2)
+  };
+  if (FB_OK && DB) {
+    try {
+      await DB.collection('iramti_notes').add({
+        from: note.from, text: note.text,
+        ts: firebase.firestore.FieldValue.serverTimestamp(), readBy: []
+      });
+      toast('✅ تم الإرسال!', 2000);
+    } catch(e) {
+      console.error('[sendNote]', e);
+      toast('❌ محفوظ محلياً', 2500);
+      _noteLocalFallback(note);
+    }
+  } else {
+    _noteLocalFallback(note);
+  }
+}
+function _noteLocalFallback(note) {
+  _notesData.unshift(note);
+  saveNotesLocal();
+  renderNotes();
+  toast('✅ محفوظ محلياً', 2000);
+  if (window._notesBC) window._notesBC.postMessage({ type: 'new', from: note.from, preview: note.text });
+}
+
+function watchNoteReads() {
+  if (!FB_OK || !DB) return;
+  const other = G.user === 'ramti' ? 'me' : 'ramti';
+  DB.collection('iramti_notes')
+    .where('from', '==', G.user)
+    .onSnapshot(snap => {
+      snap.docChanges().forEach(ch => {
+        if (ch.type === 'modified' && (ch.doc.data().readBy || []).includes(other)) {
+          sendNotif('❤️ قرأت ملاحظتك!', (other === 'ramti' ? 'رامتي 🌸' : 'الطرف الآخر') + ' قرأت ملاحظتك ✅');
+          if (G.screen === 's-notes') toast('❤️ قرأت ملاحظتك!', 2500);
+        }
+      });
+    }, () => {});
+}
+
+/* Notes keyboard controls */
+function toggleNotesKbd() {
+  _nKbdVis = !_nKbdVis;
+  document.getElementById('notes-kbd').classList.toggle('show', _nKbdVis);
+  document.getElementById('kb-tog').classList.toggle('on', _nKbdVis);
+  if (_nKbdVis) buildKbd('n');
+}
+function notesLang(m) {
+  _nLang = m;
+  ['ar','sym'].forEach(k => document.getElementById('nb-'+k)?.classList.toggle('on', k===m));
+  if (_nKbdVis) { _nkbm = m==='sym'?'sym':'ar'; buildKbd('n'); }
+}
+function notesKbdSw(m) {
+  _nkbm = m;
+  ['ar','sym','num'].forEach(k => document.getElementById('nkb-'+k)?.classList.toggle('on', k===m));
+  buildKbd('n');
+  if (m==='ar'||m==='sym') {
+    _nLang = m;
+    ['ar','sym'].forEach(k => document.getElementById('nb-'+k)?.classList.toggle('on', k===m));
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SYMBOL / EMOJI TABLE
+───────────────────────────────────────────────────────────── */
+const A2S = {
+  'أ':'⭐','ب':'⭕','ت':'✖️','ث':'✔️','ج':'➖','ح':'↗️','خ':'↙️','د':'⬜','ذ':'⚠️',
+  'ر':'♡','ز':'▽','س':'🚫','ش':'⌘','ص':'🌼','ض':'🍃','ط':'🪑','ظ':'🦋','ع':'☘️',
+  'غ':'❤️','ف':'➕','ق':'٪','ك':'#️⃣','ل':'✧','م':'⊘','ن':'💲','ه':'↔️','هـ':'↔️',
+  'و':'↕️','ي':'🎀','ى':'🎈','ء':'☁️','ة':'⚀','ا':'⭐',' ':'  ','،':'،','؟':'؟'
+};
+const SYM_AR = {
+  '⭐':'أ / ا','⭕':'ب','✖️':'ت','✔️':'ث','➖':'ج','↗️':'ح','↙️':'خ','⬜':'د','⚠️':'ذ',
+  '♡':'ر','▽':'ز','🚫':'س','⌘':'ش','🌼':'ص','🍃':'ض','🪑':'ط','🦋':'ظ','☘️':'ع',
+  '❤️':'غ','➕':'ف','٪':'ق','#️⃣':'ك','✧':'ل','⊘':'م','💲':'ن','↔️':'ه','↕️':'و',
+  '🎀':'ي','🎈':'ى','☁️':'ء','⚀':'ة'
+};
+const S2A  = {};
+const _seen = new Set();
+Object.entries(A2S).forEach(([a, s]) => {
+  if (s && s.trim() && !_seen.has(s)) { S2A[s] = a; _seen.add(s); }
+});
+const SYMS = Object.keys(S2A).sort((a, b) => [...b].length - [...a].length);
+
+function phraseToSym(txt) {
+  let res = '';
+  for (let i = 0; i < txt.length; i++) {
+    if (txt[i] === 'ه' && txt[i+1] === 'ـ') { res += A2S['هـ'] || 'هـ'; i++; }
+    else res += A2S[txt[i]] ?? txt[i];
+  }
+  return res;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   TRANSLATOR
+───────────────────────────────────────────────────────────── */
+let _tMode = 'a2s';
+let _tkbm  = 'ar';
+
+function setTMode(m) {
+  _tMode = m;
+  document.getElementById('m-a2s').classList.toggle('on', m==='a2s');
+  document.getElementById('m-s2a').classList.toggle('on', m==='s2a');
+  const a = m === 'a2s';
+  document.getElementById('t-lbl-in').textContent  = a ? '📝 النص العربي' : '🔮 الرموز السرية';
+  document.getElementById('t-lbl-out').textContent = a ? '✨ الرموز السرية' : '📝 النص العربي';
+  document.getElementById('t-in').placeholder = a ? 'اكتب النص العربي هنا…' : 'أدخل الرموز هنا…';
+  transKbdSw(a ? 'ar' : 'sym');
+  document.getElementById('t-in').value  = '';
+  document.getElementById('t-out').value = '';
+}
+document.getElementById('t-in').addEventListener('input', doTrans);
+function doTrans() {
+  const inp = document.getElementById('t-in').value;
+  let res = '';
+  if (_tMode === 'a2s') {
+    let i = 0;
+    while (i < inp.length) {
+      if (inp[i] === 'ه' && inp[i+1] === 'ـ') { res += A2S['هـ'] || 'هـ'; i += 2; }
+      else { res += A2S[inp[i]] ?? inp[i]; i++; }
+    }
+  } else {
+    let rem = inp, out = '';
+    while (rem.length) {
+      let hit = false;
+      for (const s of SYMS) {
+        if (rem.startsWith(s)) { out += S2A[s]; rem = rem.slice(s.length); hit = true; break; }
+      }
+      if (!hit) { out += rem[0]; rem = rem.slice(1); }
+    }
+    res = out;
+  }
+  document.getElementById('t-out').value = res;
+}
+function copyTrans() {
+  const v = document.getElementById('t-out').value;
+  if (!v) return;
+  navigator.clipboard.writeText(v).catch(() => {});
+  toast('✅ تم النسخ!');
+}
+function clrTrans() {
+  document.getElementById('t-in').value  = '';
+  document.getElementById('t-out').value = '';
+}
+function transKbdSw(m) {
+  _tkbm = m;
+  ['ar','sym','num'].forEach(k => document.getElementById('tkb-'+k)?.classList.toggle('on', k===m));
+  buildKbd('t');
+}
+
+/* ─────────────────────────────────────────────────────────────
+   SHARED KEYBOARD BUILDER
+   who: 't' = translator, 'n' = notes
+   Features:
+   • Hide keyboard button (document.activeElement.blur())
+   • Emoji tooltips with Arabic meaning (hover + long-press)
+   • Keyboard click sounds
+───────────────────────────────────────────────────────────── */
+const KB_AR  = [
+  ['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج'],
+  ['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط'],
+  ['ظ','ذ','د','ز','ر','و','ة','ى','ء','أ'],
+  ['DEL','هـ','SPACE','HIDEKB']
+];
+const KB_SYM = [
+  ['⭐','⭕','✖️','✔️','➖','↗️','↙️','⬜','⚠️','♡','▽'],
+  ['🚫','⌘','🌼','🍃','🪑','🦋','☘️','❤️','➕','٪','#️⃣'],
+  ['✧','⊘','💲','↔️','↕️','🎀','🎈','☁️','⚀'],
+  ['DEL','SPACE','HIDEKB']
+];
+const KB_NUM = [
+  ['١','٢','٣','٤','٥','٦','٧','٨','٩','٠'],
+  ['1','2','3','4','5','6','7','8','9','0'],
+  ['!','،','؟','.','-','_','(',')','/','%'],
+  ['DEL','SPACE','HIDEKB']
+];
+
+function buildKbd(who) {
+  const isT      = who === 't';
+  const mode     = isT ? _tkbm : _nkbm;
+  const rowsId   = isT ? 'tkb-rows' : 'nkb-rows';
+  const targetId = isT ? 't-in'     : 'note-ta';
+  const rows     = { ar: KB_AR, sym: KB_SYM, num: KB_NUM }[mode];
+  const wrap     = document.getElementById(rowsId);
+  wrap.innerHTML = '';
+
+  rows.forEach(row => {
+    const rEl = document.createElement('div');
+    rEl.className = 'kb-row';
+    row.forEach(k => {
+      const btn = document.createElement('button');
+      btn.className = 'k';
+      if (k === 'DEL') {
+        btn.classList.add('wide', 'del');
+        btn.textContent = '⌫';
+      } else if (k === 'SPACE') {
+        btn.classList.add('space');
+        btn.textContent = 'مسافة';
+      } else if (k === 'HIDEKB') {
+        // Hide keyboard button — closes system keyboard on mobile
+        btn.classList.add('hidekb');
+        btn.textContent = '⌨ إخفاء';
+        btn.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          if (!isT) {
+            _nKbdVis = false;
+            document.getElementById('notes-kbd').classList.remove('show');
+            document.getElementById('kb-tog').classList.remove('on');
+          }
+          // Force system keyboard to hide
+          const ta = document.getElementById(targetId);
+          ta.blur();
+          document.activeElement.blur();
+        });
+        rEl.appendChild(btn);
+        return;
+      } else {
+        btn.textContent = k;
+        // Emoji tooltip — Arabic meaning on hover + long-press
+        if (SYM_AR[k]) {
+          const tip = document.createElement('span');
+          tip.className = 'k-tip';
+          tip.textContent = SYM_AR[k];
+          btn.appendChild(tip);
+          let _tipTimer;
+          btn.addEventListener('touchstart', () => {
+            _tipTimer = setTimeout(() => { tip.style.opacity = '1'; setTimeout(() => { tip.style.opacity = ''; }, 950); }, 500);
+          }, { passive: true });
+          btn.addEventListener('touchend', () => clearTimeout(_tipTimer), { passive: true });
+          btn.addEventListener('touchmove', () => clearTimeout(_tipTimer), { passive: true });
+        }
+      }
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        playKbdClick(k === 'DEL' ? 'del' : k === 'SPACE' ? 'space' : (mode === 'sym' ? 'sym' : 'normal'));
+        typeKey(k, targetId);
+        _spawnPart(e.clientX, e.clientY, 11);
+      });
+      rEl.appendChild(btn);
+    });
+    wrap.appendChild(rEl);
+  });
+}
+
+function typeKey(k, tid) {
+  const ta = document.getElementById(tid);
+  const s  = ta.selectionStart ?? ta.value.length;
+  const e  = ta.selectionEnd   ?? ta.value.length;
+  if (k === 'DEL') {
+    if (s === e && s > 0) {
+      const ch = [...ta.value.slice(0, s)]; ch.pop();
+      ta.value = ch.join('') + ta.value.slice(e);
+      ta.setSelectionRange(ch.join('').length, ch.join('').length);
+    } else {
+      ta.value = ta.value.slice(0, s) + ta.value.slice(e);
+      ta.setSelectionRange(s, s);
+    }
+  } else if (k === 'SPACE') {
+    ta.value = ta.value.slice(0, s) + ' ' + ta.value.slice(e);
+    ta.setSelectionRange(s+1, s+1);
+  } else if (k === 'RET') {
+    ta.blur(); return;
+  } else {
+    ta.value = ta.value.slice(0, s) + k + ta.value.slice(e);
+    const p = s + [...k].length;
+    ta.setSelectionRange(p, p);
+  }
+  ta.dispatchEvent(new Event('input'));
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';
+}
+
+/* ─────────────────────────────────────────────────────────────
+   KEYBOARD CLICK SOUNDS (Web Audio API)
+───────────────────────────────────────────────────────────── */
+let _actx = null;
+function _getACtx() {
+  if (!_actx) _actx = new (window.AudioContext || window.webkitAudioContext)();
+  return _actx;
+}
+function playKbdClick(type) {
+  try {
+    const ctx = _getACtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    const osc  = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    const t = ctx.currentTime;
+    if (type === 'del') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(180, t); osc.frequency.exponentialRampToValueAtTime(80, t+.07);
+      gain.gain.setValueAtTime(.17, t); gain.gain.exponentialRampToValueAtTime(.001, t+.09);
+      osc.start(t); osc.stop(t+.09);
+    } else if (type === 'space') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(140, t); osc.frequency.exponentialRampToValueAtTime(60, t+.08);
+      gain.gain.setValueAtTime(.20, t); gain.gain.exponentialRampToValueAtTime(.001, t+.10);
+      osc.start(t); osc.stop(t+.10);
+    } else if (type === 'sym') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(880, t); osc.frequency.exponentialRampToValueAtTime(560, t+.06);
+      gain.gain.setValueAtTime(.11, t); gain.gain.exponentialRampToValueAtTime(.001, t+.08);
+      osc.start(t); osc.stop(t+.08);
+      const o2 = ctx.createOscillator(), g2 = ctx.createGain();
+      o2.connect(g2); g2.connect(ctx.destination);
+      o2.type = 'sine'; o2.frequency.setValueAtTime(1380, t); o2.frequency.exponentialRampToValueAtTime(880, t+.05);
+      g2.gain.setValueAtTime(.06, t); g2.gain.exponentialRampToValueAtTime(.001, t+.07);
+      o2.start(t); o2.stop(t+.07);
+    } else {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(580, t); osc.frequency.exponentialRampToValueAtTime(290, t+.05);
+      gain.gain.setValueAtTime(.13, t); gain.gain.exponentialRampToValueAtTime(.001, t+.07);
+      osc.start(t); osc.stop(t+.07);
+    }
+  } catch(_) {}
+}
+
+/* ─────────────────────────────────────────────────────────────
+   INIT — build translator keyboard on load
+───────────────────────────────────────────────────────────── */
+buildKbd('t');
+
+</script>
+</body>
+</html>
